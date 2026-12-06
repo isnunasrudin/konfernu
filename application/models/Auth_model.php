@@ -23,6 +23,13 @@ class Auth_model extends CI_Model
 		return $user ? $this->session_user($user) : FALSE;
 	}
 
+	public function start_session($user)
+	{
+		$this->session->unset_userdata('passkey_challenge');
+		$this->session->sess_regenerate(TRUE);
+		$this->session->set_userdata('user', $user);
+	}
+
 	private function session_user($user)
 	{
 		return array(

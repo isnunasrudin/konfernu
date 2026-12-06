@@ -72,6 +72,7 @@
 				<div class="flex items-center gap-3">
 					<span class="grid size-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-sm font-bold text-[var(--brand)]" aria-hidden="true"><?= html_escape(strtoupper(substr($current_user['name'], 0, 1))) ?></span>
 					<span class="hidden sm:block"><strong class="block max-w-40 truncate text-xs"><?= html_escape($current_user['name']) ?></strong><small class="block text-[10px] text-[var(--muted)]">Administrator</small></span>
+					<a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 text-xs font-bold hover:bg-[var(--page)]" href="<?= site_url('passkey') ?>"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i>Passkey</a>
 					<a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 text-xs font-bold text-[var(--ink)] transition hover:bg-[var(--page)]" href="<?= site_url('logout') ?>"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Keluar</span></a>
 				</div>
 			</header>

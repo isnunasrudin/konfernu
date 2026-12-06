@@ -7,6 +7,10 @@
 
 Installer menjalankan migrasi bawaan dan menyimpan koneksi serta kunci aplikasi di `application/config/installation.php`. Simpan salinan konfigurasi ini bersama cadangan privat. Pastikan server web melarang akses langsung ke direktori `application/` dan menjalankan berkas PHP melalui interpreter. Installer menutup akses setelah konfigurasi terbentuk. Instalasi yang gagal setelah migrasi mulai dapat meninggalkan tabel karena MySQL dan MariaDB melakukan commit otomatis untuk perubahan skema. Gunakan database kosong baru untuk mencoba lagi.
 
+## Login dengan passkey
+
+Gunakan HTTPS pada deployment dan set `KONFERNU_BASE_URL` ke URL publik aplikasi, termasuk subdirektori bila digunakan. Untuk pengembangan lokal, buka aplikasi melalui `localhost`. Admin dan operator dapat menambahkan passkey dari menu **Passkey** setelah masuk dengan kata sandi. Passkey terikat ke domain pendaftarannya. Setelah kata sandi akun diganti, daftar ulang passkey sebelum menggunakannya untuk masuk.
+
 ## Penyimpanan unggahan
 
 Unggahan baru disimpan di `files/` secara bawaan. Beri proses PHP izin menulis ke folder ini dan sertakan folder tersebut bersama database ketika membuat cadangan. Apache memblokir akses langsung melalui `.htaccess`. Untuk Nginx, tambahkan `location ^~ /files/ { deny all; }` di blok situs dan sesuaikan awalan URL jika aplikasi dipasang di subdirektori. Untuk pengembangan lokal, gunakan `php7.4 -S localhost:8000 router.php`.

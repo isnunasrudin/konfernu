@@ -31,6 +31,7 @@
 					<div><label class="mb-2 block text-sm font-bold" for="password">Kata sandi</label><div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true"></i><input class="min-h-13 w-full rounded-xl border border-[var(--line)] bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-[#9aa59d] focus:border-[var(--focus)] focus:ring-4 focus:ring-green-900/10" id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required></div></div>
 					<button class="mt-2 flex min-h-13 items-center justify-between rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white transition hover:bg-[var(--brand-strong)] active:translate-y-px" type="submit"><span>Masuk ke dashboard</span><i class="grid size-8 place-items-center rounded-lg bg-white/15 fa-solid fa-arrow-right" aria-hidden="true"></i></button>
 				<?= form_close() ?>
+				<?php $this->load->view('auth/passkey_login'); ?>
 				</div>
 				<p class="mt-5 flex justify-center items-center gap-2 text-xs text-[#758178]"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Akses khusus panitia konferensi</p>
 				<footer class="mt-9 text-center text-[11px] text-[#859087]">© <?= date('Y') ?> PCNU Trenggalek <span>·</span> Sistem Presensi Konfernu</footer>

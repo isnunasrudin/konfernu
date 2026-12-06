@@ -18,20 +18,21 @@ class Auth extends MY_Controller
 			);
 
 			if ($user) {
-				$this->session->sess_regenerate(TRUE);
-				$this->session->set_userdata('user', $user);
+				$this->Auth_model->start_session($user);
 				redirect($user['role'] === 'admin' ? 'admin' : 'operator');
 			}
 
 			$error = 'Email atau kata sandi salah, atau akun tidak aktif.';
 		}
 
-		$this->render('auth/login', array('error' => $error, 'title' => 'Masuk'), 'auth');
+		$this->load->library('passkey_service');
+		$this->render('auth/login', array('error' => $error, 'title' => 'Masuk',
+			'passkey_available' => $this->passkey_service->available()), 'auth');
 	}
 
 	public function logout()
 	{
-		$this->session->unset_userdata('user');
+		$this->session->unset_userdata(array('user', 'passkey_challenge'));
 		$this->session->sess_regenerate(TRUE);
 		redirect('login');
 	}
