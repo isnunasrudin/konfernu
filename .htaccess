@@ -5,3 +5,9 @@
 RewriteEngine On
 # Block hidden path components, including files inside directories such as .git.
 RewriteRule "(^|/)\." "-" [F,L]
+
+# Route clean application URLs through the CodeIgniter front controller.
+RewriteRule ^$ index.php [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]

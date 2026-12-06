@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "min_php": "7.4",
   "notes": [
-    "Rilis awal sistem presensi Konfernu"
+    "Perbaikan routing Apache untuk membuka halaman login dan rute aplikasi tanpa index.php."
   ]
 }
