@@ -1,7 +1,7 @@
 {
-  "version": "1.11.2",
+  "version": "1.11.3",
   "min_php": "7.4",
   "notes": [
-    "Tampilan tombol buat dan cabut passkey diselaraskan dengan tombol di halaman pengaturan."
+    "Sidebar admin di perangkat mobile menggunakan menu geser dengan navigasi vertikal."
   ]
 }
