@@ -1,7 +1,7 @@
 {
-  "version": "1.13.0",
+  "version": "1.15.0",
   "min_php": "7.4",
   "notes": [
-    "QR presensi otomatis diterbitkan untuk setiap undangan baru dan dapat dicetak ulang dari daftar Partisipan."
+    "Impor partisipan menerima file Excel .xls dan .xlsx serta menyediakan template .xls per kelompok."
   ]
 }

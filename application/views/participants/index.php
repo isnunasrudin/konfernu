@@ -1,9 +1,13 @@
 <section class="mb-7 flex flex-wrap items-end justify-between gap-4">
 	<div><p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--brand)]">Data konferensi</p><h2 class="text-3xl font-semibold tracking-[-.06em]">Partisipan</h2><p class="mt-2 text-sm text-[var(--muted)]">Kelola peserta dan tamu undangan.</p></div>
-	<a href="<?= site_url('partisipan/create') ?>" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tambah partisipan</a>
+	<div class="flex flex-wrap gap-2">
+		<button id="open-participant-import" type="button" aria-expanded="false" aria-controls="participant-import" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-4 text-sm font-bold hover:bg-[var(--page)]"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Impor Excel</button>
+		<a href="<?= site_url('partisipan/create') ?>" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tambah partisipan</a>
+	</div>
 </section>
 <?php if ($this->session->flashdata('success')): ?><p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status"><?= html_escape($this->session->flashdata('success')) ?></p><?php endif; ?>
 <?php if ($message = $this->session->flashdata('error')): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($message) ?></p><?php endif; ?>
+<?php $this->load->view('participants/import', array('groups' => $groups)); ?>
 <section class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
 	<form method="get" class="flex flex-wrap gap-3 border-b border-[var(--line)] p-4">
 		<label class="sr-only" for="q">Cari partisipan</label><input class="min-h-11 min-w-48 flex-1 rounded-lg border border-[var(--line)] px-3 text-sm" id="q" name="q" type="search" value="<?= html_escape($search) ?>" placeholder="Cari nama, klasifikasi, atau UID NFC">

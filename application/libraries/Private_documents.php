@@ -30,7 +30,8 @@ class Private_documents
 			'detect_mime' => TRUE,
 			'mod_mime_check' => TRUE
 		);
-		$CI->load->library('upload', $config, 'private_upload');
+		$CI->load->library('upload', NULL, 'private_upload');
+		$CI->private_upload->initialize($config);
 		if ( ! $CI->private_upload->do_upload($field)) {
 			return array('error' => trim(strip_tags($CI->private_upload->display_errors('', ''))));
 		}

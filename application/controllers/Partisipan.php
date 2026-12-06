@@ -33,6 +33,149 @@ class Partisipan extends MY_Controller
 		$this->form((int) $id);
 	}
 
+	public function import_preview()
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$group = $this->import_group((int) $this->input->post('group_id'));
+		if ( ! $group) return $this->import_json(array('message' => 'Pilih kelompok yang tersedia.'), 422);
+
+		$this->load->library('participant_spreadsheet');
+		try {
+			$rows = $this->participant_spreadsheet->rows($this->input->post('worksheet'), $group['kind']);
+		} catch (InvalidArgumentException $exception) {
+			return $this->import_json(array('message' => $exception->getMessage()), 422);
+		}
+		$delegations = $group['kind'] === 'participant' ? $this->Participant_model->delegations() : array();
+		$names = array();
+		foreach ($delegations as $delegation) {
+			$names[mb_strtolower($delegation['name'], 'UTF-8')][] = (int) $delegation['id'];
+		}
+		foreach ($rows as &$row) {
+			if (isset($row['delegasi'])) {
+				$matches = $names[mb_strtolower($row['delegasi'], 'UTF-8')] ?? array();
+				$row['delegation_id'] = count($matches) === 1 ? $matches[0] : '';
+			}
+		}
+		unset($row);
+
+		$token = bin2hex(random_bytes(24));
+		$this->session->set_userdata('participant_import', array(
+			'token' => $token, 'group_id' => (int) $group['id'], 'user_id' => $this->current_user['id'],
+			'count' => count($rows), 'expires' => time() + 3600
+		));
+		$this->import_json(array('token' => $token, 'kind' => $group['kind'], 'group' => $group['name'],
+			'rows' => $rows, 'delegations' => $delegations));
+	}
+
+	public function import_save()
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$draft = $this->session->userdata('participant_import');
+		$token = $this->input->post('draft');
+		if ( ! $draft || ! is_string($token) || ! hash_equals($draft['token'], $token)
+			|| $draft['user_id'] !== $this->current_user['id'] || $draft['expires'] < time()) {
+			return $this->import_json(array('message' => 'Pratinjau sudah kedaluwarsa. Pilih kembali file Excel.'), 409);
+		}
+		$group = $this->import_group($draft['group_id']);
+		$input = $this->input->post('rows');
+		$rows = is_string($input) ? json_decode($input, TRUE) : NULL;
+		if ( ! $group || ! is_array($rows) || ! $rows || count($rows) > $draft['count']
+			|| array_keys($rows) !== range(0, count($rows) - 1)) {
+			return $this->import_json(array('message' => 'Data impor tidak valid. Periksa kembali pratinjau.'), 422);
+		}
+		$delegations = $group['kind'] === 'participant' ? array_column($this->Participant_model->delegations(), 'id') : array();
+		$records = array();
+		foreach ($rows as $index => $row) {
+			try {
+				$records[] = $this->import_record($row, $group, $delegations);
+			} catch (InvalidArgumentException $exception) {
+				return $this->import_json(array('message' => $exception->getMessage(), 'row' => $index), 422);
+			}
+		}
+
+		$photo_count = count(array_filter(array_column($records, 'photo')));
+		if ($photo_count > (int) ini_get('max_file_uploads')) {
+			return $this->import_json(array('message' => 'Terlalu banyak foto untuk satu impor. Simpan sebagian foto melalui formulir partisipan.'), 422);
+		}
+		$uploaded = array();
+		$this->db->trans_begin();
+		try {
+			foreach ($records as $index => $record) {
+				$with_photo = $record['photo'];
+				unset($record['photo']);
+				if ($with_photo) {
+					$photo = $this->upload_committee_photo('photo_' . $index);
+					if (isset($photo['error'])) throw new InvalidArgumentException($photo['error']);
+					$record['photo_path'] = $photo['path'];
+					$uploaded[] = $photo['path'];
+				}
+				$saved = $group['kind'] === 'guest'
+					? $this->Participant_model->create_guest_with_qr($record, $this->current_user['id'])
+					: $this->Participant_model->save($record);
+				if ( ! $saved) throw new RuntimeException('Partisipan gagal disimpan.');
+			}
+			if ( ! $this->db->trans_status() || ! $this->db->trans_commit()) throw new RuntimeException('Impor gagal disimpan.');
+		} catch (Throwable $exception) {
+			$this->db->trans_rollback();
+			foreach ($uploaded as $relative) {
+				$path = $this->private_documents->absolute_path($relative);
+				if ($path) unlink($path);
+			}
+			return $this->import_json(array('message' => $exception instanceof InvalidArgumentException
+				? $exception->getMessage() : 'Impor gagal disimpan. Silakan coba kembali.', 'row' => $index ?? 0), 422);
+		}
+
+		$this->session->unset_userdata('participant_import');
+		$message = count($records) . ' partisipan ' . $group['name'] . ' berhasil diimpor.';
+		if ($group['kind'] === 'guest') $message .= ' QR sudah diterbitkan.';
+		$this->session->set_flashdata('success', $message);
+		$this->import_json(array('redirect' => site_url('partisipan?group_id=' . $group['id'])));
+	}
+
+	private function import_record($row, $group, $delegations)
+	{
+		if ( ! is_array($row)) throw new InvalidArgumentException('Data baris tidak valid.');
+		$name = $this->import_text($row['nama'] ?? '', 'Nama', 190);
+		if ($name === '') throw new InvalidArgumentException('Nama wajib diisi.');
+		$kind = $group['kind'];
+		$delegation = NULL;
+		if ($kind === 'participant' && ($row['delegation_id'] ?? '') !== '') {
+			$value = $row['delegation_id'];
+			if ( ! is_scalar($value) || ! ctype_digit((string) $value) || ! in_array((int) $value, array_map('intval', $delegations), TRUE)) {
+				throw new InvalidArgumentException('Pilih delegasi yang tersedia.');
+			}
+			$delegation = (int) $value;
+		}
+		return array(
+			'name' => $name, 'kind' => $kind, 'group_id' => $group['id'], 'is_active' => 1,
+			'title' => $kind === 'guest' ? NULL : $this->import_text($row['jabatan'] ?? '', 'Jabatan', 150),
+			'address' => $kind === 'guest' ? $this->import_text($row['alamat'] ?? '', 'Alamat', 4000) : NULL,
+			'delegation_id' => $delegation, 'photo' => $kind === 'committee' && ($row['photo'] ?? FALSE) === TRUE
+		);
+	}
+
+	private function import_text($value, $label, $limit)
+	{
+		if ( ! is_string($value) || mb_strlen(trim($value), 'UTF-8') > $limit || strpos($value, chr(0)) !== FALSE) {
+			throw new InvalidArgumentException($label . ' maksimal ' . $limit . ' karakter.');
+		}
+		return trim($value);
+	}
+
+	private function import_group($id)
+	{
+		foreach ($this->Participant_model->groups() as $group) {
+			if ((int) $group['id'] === $id) return $group;
+		}
+		return NULL;
+	}
+
+	private function import_json($data, $status = 200)
+	{
+		$this->output->set_status_header($status)->set_content_type('application/json')
+			->set_header('Cache-Control: no-store')->set_output(json_encode($data));
+	}
+
 	private function form($id)
 	{
 		$record = $id ? $this->Participant_model->find($id) : array(
@@ -73,17 +216,9 @@ class Partisipan extends MY_Controller
 					);
 					$photo = NULL;
 					if ($kind === 'committee' && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-						$upload = $_FILES['photo'];
-						$dimensions = $upload['error'] === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name'])
-							? @getimagesize($upload['tmp_name']) : FALSE;
-						if ( ! $dimensions || $dimensions[0] * 4 !== $dimensions[1] * 3) {
-							$error = 'Foto harus berupa gambar dengan rasio 3:4. Pilih kembali foto untuk memotongnya.';
-						} else {
-							$this->load->library('private_documents');
-							$photo = $this->private_documents->upload('photo', 'committee-photos', 'jpg|jpeg|png|webp', 2048);
-							if (isset($photo['error'])) $error = $photo['error'];
-							else $data['photo_path'] = $photo['path'];
-						}
+						$photo = $this->upload_committee_photo('photo');
+						if (isset($photo['error'])) $error = $photo['error'];
+						else $data['photo_path'] = $photo['path'];
 					}
 					if ($error === NULL) {
 						$issues_qr = ! $id && $kind === 'guest';
@@ -110,6 +245,18 @@ class Partisipan extends MY_Controller
 			'delegations' => $this->Participant_model->delegations(),
 			'error' => $error
 		));
+	}
+
+	private function upload_committee_photo($field)
+	{
+		$upload = $_FILES[$field] ?? array();
+		$dimensions = ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name'])
+			? @getimagesize($upload['tmp_name']) : FALSE;
+		if ( ! $dimensions || $dimensions[0] * 4 !== $dimensions[1] * 3) {
+			return array('error' => 'Foto harus berupa gambar dengan rasio 3:4 dan ukuran maksimal 2 MB.');
+		}
+		$this->load->library('private_documents');
+		return $this->private_documents->upload($field, 'committee-photos', 'jpg|jpeg|png|webp', 2048);
 	}
 
 	public function foto($id)
