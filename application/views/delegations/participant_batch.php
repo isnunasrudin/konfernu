@@ -35,8 +35,13 @@
 									<label class="grid gap-1 text-sm font-medium">Nama
 										<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][name]" value="<?= html_escape($entry['name']) ?>" maxlength="190" required>
 									</label>
-									<label class="grid gap-1 text-sm font-medium">Jabatan
-										<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][title]" value="<?= html_escape($entry['title']) ?>" maxlength="150">
+									<label class="grid min-w-0 gap-1 text-sm font-medium">Jabatan
+										<select class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][title]">
+											<option value="">Pilih jabatan</option>
+											<?php foreach ($positions as $position): ?>
+												<option value="<?= html_escape($position) ?>" <?= $entry['title'] === $position ? 'selected' : '' ?>><?= html_escape($position) ?></option>
+											<?php endforeach; ?>
+										</select>
 									</label>
 									<button class="min-h-11 justify-self-start rounded-lg px-3 text-sm text-[var(--danger)]" type="button" data-remove-row>Hapus baris</button>
 								</div>
@@ -86,14 +91,16 @@
 	add.addEventListener('click', function () {
 		if (rows.children.length >= 100) return;
 		const row = rows.firstElementChild.cloneNode(true);
-		const inputs = row.querySelectorAll('input');
-		inputs[0].name = 'participants[' + nextIndex + '][name]';
-		inputs[1].name = 'participants[' + nextIndex + '][title]';
-		inputs.forEach(function (input) { input.value = ''; });
+		const name = row.querySelector('input');
+		const position = row.querySelector('select');
+		name.name = 'participants[' + nextIndex + '][name]';
+		position.name = 'participants[' + nextIndex + '][title]';
+		name.value = '';
+		position.value = '';
 		nextIndex++;
 		rows.appendChild(row);
 		updateControls();
-		inputs[0].focus();
+		name.focus();
 	});
 
 	rows.addEventListener('click', function (event) {

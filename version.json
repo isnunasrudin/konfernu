@@ -1,7 +1,7 @@
 {
-  "version": "1.21.0",
+  "version": "1.22.0",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat melihat pratinjau Surat Keputusan saat menambahkan peserta delegasi."
+    "Formulir tambah peserta delegasi menyediakan empat pilihan jabatan."
   ]
 }

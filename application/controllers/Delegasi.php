@@ -51,6 +51,7 @@ class Delegasi extends MY_Controller
 		$group_id = (int) ($this->input->post('group_id') ?? ($groups[0]['id'] ?? 0));
 		$entries = array(array('name' => '', 'title' => ''));
 		$errors = array();
+		$positions = array('Rois Syuriah', 'Katib Syuriah', 'Ketua Tanfidziyah', 'Sekretaris Tanfidziyah');
 
 		if ($this->input->method() === 'post') {
 			$submitted = $this->input->post('participants');
@@ -62,8 +63,10 @@ class Delegasi extends MY_Controller
 				$name = isset($entry['name']) && is_string($entry['name']) ? trim($entry['name']) : '';
 				$title = isset($entry['title']) && is_string($entry['title']) ? trim($entry['title']) : '';
 				$entries[] = array('name' => $name, 'title' => $title);
-				if ($name === '' || mb_strlen($name) > 190 || mb_strlen($title) > 150) {
-					$errors[] = 'Periksa baris ' . count($entries) . '. Nama wajib diisi (maks. 190 karakter) dan jabatan opsional (maks. 150 karakter).';
+				if ($name === '' || mb_strlen($name) > 190) {
+					$errors[] = 'Nama pada baris ' . count($entries) . ' wajib diisi (maks. 190 karakter).';
+				} elseif ($title !== '' && ! in_array($title, $positions, TRUE)) {
+					$errors[] = 'Pilih jabatan yang tersedia pada baris ' . count($entries) . '.';
 				} else {
 					$rows[] = end($entries);
 				}
@@ -89,6 +92,7 @@ class Delegasi extends MY_Controller
 			'sk' => $this->Delegation_model->current_sk((int) $id),
 			'groups' => $groups,
 			'group_id' => $group_id,
+			'positions' => $positions,
 			'entries' => $entries,
 			'errors' => $errors
 		));
