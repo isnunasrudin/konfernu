@@ -23,9 +23,10 @@ class Document_model extends CI_Model
 			->order_by('mandates.created_at', 'DESC')->get()->result_array();
 	}
 
-	public function events()
+	public function events($include_archived = FALSE)
 	{
-		return $this->db->order_by('name')->get_where('events', array('is_active' => 1))->result_array();
+		if ( ! $include_archived) $this->db->where(array('is_active' => 1, 'deleted_at' => NULL));
+		return $this->db->order_by('name')->get('events')->result_array();
 	}
 
 	public function mandate($id)
@@ -42,19 +43,25 @@ class Document_model extends CI_Model
 
 	public function create_mandate($data, $event_ids)
 	{
-		$this->db->trans_start();
+		$event_ids = array_values(array_unique(array_map('intval', $event_ids)));
+		if ( ! $event_ids) return FALSE;
+		$this->db->trans_begin();
+		$events = $this->db->query('SELECT id FROM events WHERE id IN ? AND is_active = 1 AND deleted_at IS NULL ORDER BY id FOR UPDATE', array($event_ids));
+		if ( ! $events || $events->num_rows() !== count($event_ids)) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
 		$data['created_at'] = gmdate('Y-m-d H:i:s');
 		$this->db->insert('mandates', $data);
 		$id = (int) $this->db->insert_id();
 		$rows = array();
-		foreach (array_unique(array_map('intval', $event_ids)) as $event_id) {
+		foreach ($event_ids as $event_id) {
 			$rows[] = array('mandate_id' => $id, 'event_id' => $event_id);
 		}
 		if ($rows) {
 			$this->db->insert_batch('mandate_events', $rows);
 		}
-		$this->db->trans_complete();
-		return $this->db->trans_status() ? $id : FALSE;
+		return $this->db->trans_complete() ? $id : FALSE;
 	}
 
 	public function decide_mandate($id, $status, $sk_id, $admin_id, $note)
@@ -62,6 +69,12 @@ class Document_model extends CI_Model
 		$this->db->trans_begin();
 		$mandate = $this->db->query('SELECT * FROM `mandates` WHERE `id` = ? FOR UPDATE', array((int) $id))->row_array();
 		if ( ! $mandate) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
+		if ($status === 'approved' && ! $this->db->query(
+			'SELECT event_id FROM mandate_events WHERE mandate_id = ? LIMIT 1 FOR UPDATE', array((int) $id)
+		)->row_array()) {
 			$this->db->trans_rollback();
 			return FALSE;
 		}

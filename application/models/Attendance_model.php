@@ -5,7 +5,7 @@ class Attendance_model extends CI_Model
 {
 	public function open_events()
 	{
-		return $this->db->order_by('id')->get_where('events', array('is_active' => 1))->result_array();
+		return $this->db->order_by('id')->get_where('events', array('is_active' => 1, 'deleted_at' => NULL))->result_array();
 	}
 
 	public function station()
@@ -18,7 +18,7 @@ class Attendance_model extends CI_Model
 	{
 		$this->db->trans_begin();
 		$event = $this->db->query('SELECT * FROM `events` WHERE `id` = ? FOR UPDATE', array((int) $event_id))->row_array();
-		if ( ! $event || ! $event['is_active'] || ! $event['is_open']) {
+		if ( ! $event || $event['deleted_at'] !== NULL || ! $event['is_active'] || ! $event['is_open']) {
 			$this->db->trans_rollback();
 			return array('status' => 'event_closed', 'message' => 'Kegiatan ini sedang ditutup.');
 		}

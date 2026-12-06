@@ -5,7 +5,7 @@ class Report_model extends CI_Model
 {
 	public function events()
 	{
-		return $this->db->order_by('id')->get('events')->result_array();
+		return $this->db->order_by('deleted_at IS NOT NULL', 'ASC', FALSE)->order_by('id')->get('events')->result_array();
 	}
 
 	public function groups()

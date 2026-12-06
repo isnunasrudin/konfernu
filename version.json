@@ -1,7 +1,7 @@
 {
-  "version": "1.16.1",
+  "version": "1.18.0",
   "min_php": "7.4",
   "notes": [
-    "Log aktivitas berfokus pada tindakan pengguna dan mengecualikan navigasi halaman."
+    "Kegiatan dalam arsip dapat dihapus permanen setelah admin mengonfirmasi tindakan."
   ]
 }

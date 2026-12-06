@@ -67,7 +67,8 @@ class Activity_audit
 		if ($target === NULL && in_array($route, array(
 			'partisipan/edit', 'partisipan/status', 'kartu/nfc', 'kartu/qr', 'kartu/cetak_qr', 'kartu/revoke', 'kartu/publik',
 			'delegasi/edit', 'delegasi/sk_file', 'delegasi/tambah_peserta', 'mandat/detail', 'mandat/file',
-			'kegiatan/detail', 'kegiatan/status', 'id_card/index', 'id_card/cetak', 'akun/ubah', 'akun/status'
+			'kegiatan/detail', 'kegiatan/status', 'kegiatan/hapus', 'kegiatan/pulihkan', 'kegiatan/hapus_permanen',
+			'id_card/index', 'id_card/cetak', 'akun/ubah', 'akun/status'
 		), TRUE)) {
 			$target = $this->ci->uri->rsegment(3);
 		}
@@ -162,6 +163,9 @@ class Activity_audit
 			'kegiatan/index' => 'Tambah kegiatan',
 			'kegiatan/detail' => 'Ubah peserta kegiatan',
 			'kegiatan/status' => 'Ubah status kegiatan',
+			'kegiatan/hapus' => 'Arsipkan kegiatan',
+			'kegiatan/pulihkan' => 'Pulihkan kegiatan',
+			'kegiatan/hapus_permanen' => 'Hapus permanen kegiatan',
 			'id_card/index' => 'Simpan template ID Card',
 			'akun/tambah' => 'Tambah akun',
 			'akun/ubah' => 'Ubah akun',

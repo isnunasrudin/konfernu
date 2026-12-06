@@ -54,6 +54,8 @@ class Mandat extends MY_Controller
 							$this->session->set_flashdata('success', 'Surat mandat berhasil diunggah dan menunggu verifikasi.');
 							redirect('mandat/detail/' . $id);
 						}
+						$path = $this->private_documents->absolute_path($file['path']);
+						if ($path) unlink($path);
 						$error = 'Surat mandat tidak dapat disimpan.';
 					}
 				}
@@ -95,13 +97,17 @@ class Mandat extends MY_Controller
 			'mandate' => $mandate,
 			'participant' => $participant,
 			'sks' => $participant['delegation_id'] ? $this->Document_model->active_sk($participant['delegation_id']) : array(),
-			'events' => $this->Document_model->events(),
+			'events' => $this->Document_model->events(TRUE),
 			'error' => $error
 		));
 	}
 
 	private function valid_approval($mandate, $participant, $sk_id, &$error)
 	{
+		if ( ! $mandate['event_ids']) {
+			$error = 'Mandat ini sudah tidak terkait dengan kegiatan.';
+			return FALSE;
+		}
 		$sk = $this->db->get_where('delegation_sks', array(
 			'id' => $sk_id,
 			'delegation_id' => $participant['delegation_id'],

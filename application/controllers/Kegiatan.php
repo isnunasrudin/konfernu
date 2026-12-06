@@ -24,7 +24,10 @@ class Kegiatan extends MY_Controller
 				$error = 'Kegiatan tidak dapat disimpan.';
 			}
 		}
-		$this->render('events/index', array('title' => 'Kegiatan', 'events' => $this->Event_model->all(), 'error' => $error));
+		$archived = $this->input->get('arsip') === '1';
+		$this->render('events/index', array(
+			'title' => 'Kegiatan', 'events' => $this->Event_model->all($archived), 'archived' => $archived, 'error' => $error
+		));
 	}
 
 	public function detail($id)
@@ -57,12 +60,46 @@ class Kegiatan extends MY_Controller
 		if ($this->input->method() !== 'post') {
 			show_404();
 		}
-		$event = $this->Event_model->find((int) $id);
-		if ( ! $event) {
-			show_404();
-		}
-		$this->db->where('id', (int) $id)->update('events', array('is_open' => $event['is_open'] ? 0 : 1, 'updated_at' => gmdate('Y-m-d H:i:s')));
-		$this->session->set_flashdata('success', 'Status kegiatan berhasil diperbarui.');
+		$saved = $this->Event_model->toggle_open((int) $id);
+		$this->session->set_flashdata($saved ? 'success' : 'error',
+			$saved ? 'Status kegiatan berhasil diperbarui.' : 'Status tidak dapat diubah. Periksa apakah kegiatan sudah dihapus.');
 		redirect('kegiatan');
+	}
+
+	public function hapus($id)
+	{
+		$this->change_archive((int) $id, TRUE);
+	}
+
+	public function pulihkan($id)
+	{
+		$this->change_archive((int) $id, FALSE);
+	}
+
+	public function hapus_permanen($id)
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$id = (int) $id;
+		if ($this->input->post('confirmation') !== 'HAPUS') {
+			$this->session->set_flashdata('error', 'Ketik HAPUS untuk mengonfirmasi penghapusan permanen.');
+			redirect('kegiatan?arsip=1');
+		}
+		$deleted = $this->Event_model->permanently_delete_archived($id);
+		if ( ! $deleted) {
+			$this->session->set_flashdata('error', 'Penghapusan permanen gagal. Pastikan kegiatan masih berada di arsip.');
+			redirect('kegiatan?arsip=1');
+		}
+		$this->activity_audit->describe($deleted['name'] . ' · ' . (int) $deleted['attendance_count'] . ' catatan presensi dihapus.', $id);
+		$this->session->set_flashdata('success', 'Kegiatan dan riwayat presensinya berhasil dihapus permanen.');
+		redirect('kegiatan?arsip=1');
+	}
+
+	private function change_archive($id, $archived)
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$saved = $this->Event_model->set_archived($id, $archived);
+		$message = $archived ? 'Kegiatan dipindahkan ke arsip.' : 'Kegiatan berhasil dipulihkan dengan presensi tertutup.';
+		$this->session->set_flashdata($saved ? 'success' : 'error', $saved ? $message : 'Perubahan tidak dapat disimpan. Periksa status kegiatan.');
+		redirect($archived ? 'kegiatan' : 'kegiatan?arsip=1');
 	}
 }
