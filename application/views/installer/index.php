@@ -25,7 +25,7 @@
 				<a class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" href="<?= site_url('login') ?>">Masuk ke Konfernu</a>
 			</section>
 		<?php else: ?>
-			<form class="grid gap-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8" method="post" action="<?= base_url('installer.php') ?>">
+			<form class="grid gap-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8" method="post" action="<?= base_url('install.php') ?>">
 				<?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
 				<fieldset class="grid gap-4 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
 					<legend class="pr-3 font-bold">Database MySQL / MariaDB</legend>
