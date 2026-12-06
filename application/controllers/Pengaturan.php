@@ -26,7 +26,7 @@ class Pengaturan extends MY_Controller
 					$this->Settings_model->set('conference_name', trim((string) $this->input->post('conference_name', TRUE)));
 					$this->Settings_model->set('display_duration', (string) (int) $this->input->post('display_duration'));
 					$this->Settings_model->set('public_base_url', rtrim(trim((string) $this->input->post('public_base_url', TRUE)), '/'));
-					$allowed = array('name', 'title', 'delegation');
+					$allowed = array('name', 'title', 'delegation', 'classification', 'activities');
 					$fields = $this->input->post('public_profile_fields');
 					$fields = is_array($fields) ? array_values(array_intersect($allowed, $fields)) : array();
 					$this->Settings_model->set('public_profile_fields', json_encode($fields));

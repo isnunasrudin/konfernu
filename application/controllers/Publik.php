@@ -22,11 +22,18 @@ class Publik extends CI_Controller
 		$this->load->model('Settings_model');
 		$card = preg_match('/^[A-Za-z0-9_-]{32,64}$/', $token) ? $this->Credential_model->public_by_hash(hash('sha256', $token)) : FALSE;
 		$fields = json_decode($this->Settings_model->get('public_profile_fields', '[]'), TRUE);
+		$fields = is_array($fields) ? $fields : array();
+		$activities = NULL;
+		if ($card && in_array('activities', $fields, TRUE)) {
+			$this->load->model('Event_model');
+			$activities = $this->Event_model->public_enrollments((int) $card['participant_id']);
+		}
 		$this->load->view('layouts/public_card', array(
 			'conference_name' => $this->Settings_model->get('conference_name', KONFERNU_APP_NAME),
 			'conference_logo' => $this->Settings_model->get('conference_logo'),
 			'card' => $card,
-			'fields' => is_array($fields) ? $fields : array()
+			'fields' => $fields,
+			'activities' => $activities
 		));
 	}
 }

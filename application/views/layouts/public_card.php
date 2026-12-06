@@ -20,6 +20,28 @@
 			<p class="mt-2 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-900">Kartu terverifikasi</p>
 			<?php if ($card['kind'] !== 'guest' && in_array('title', $fields, TRUE) && $card['title']): ?><p class="mt-5 text-sm text-[var(--muted)]"><?= html_escape($card['title']) ?></p><?php endif; ?>
 			<?php if ($card['kind'] === 'participant' && in_array('delegation', $fields, TRUE) && $card['delegation_name']): ?><p class="mt-1 text-sm text-[var(--muted)]"><?= html_escape($card['delegation_name']) ?></p><?php endif; ?>
+			<?php $show_classification = in_array('classification', $fields, TRUE) && $card['group_name']; ?>
+			<?php if ($show_classification || $activities !== NULL): ?>
+				<section class="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-5 text-left" aria-labelledby="public-enrollment-heading">
+					<h2 class="font-semibold" id="public-enrollment-heading">Kepesertaan</h2>
+					<?php if ($show_classification): ?>
+						<dl class="mt-3 text-sm">
+							<dt class="text-[var(--muted)]">Klasifikasi</dt>
+							<dd class="font-semibold"><?= html_escape($card['group_name']) ?></dd>
+						</dl>
+					<?php endif; ?>
+					<?php if ($activities !== NULL): ?>
+						<h3 class="mt-4 text-sm font-semibold">Kegiatan terdaftar</h3>
+						<?php if ($activities): ?>
+							<ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+								<?php foreach ($activities as $activity): ?><li><?= html_escape($activity['name']) ?></li><?php endforeach; ?>
+							</ul>
+						<?php else: ?>
+							<p class="mt-2 text-sm text-[var(--muted)]">Belum terdaftar di kegiatan mana pun.</p>
+						<?php endif; ?>
+					<?php endif; ?>
+				</section>
+			<?php endif; ?>
 		<?php else: ?>
 			<h1 class="mt-5 text-xl font-semibold">Kartu tidak aktif</h1><p class="mt-2 text-sm text-[var(--muted)]">Tautan ini sudah dicabut atau tidak dikenali.</p>
 		<?php endif; ?>

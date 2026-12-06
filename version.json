@@ -1,7 +1,7 @@
 {
-  "version": "1.23.1",
+  "version": "1.24.0",
   "min_php": "7.4",
   "notes": [
-    "Filter pencarian dan klasifikasi partisipan tersimpan selama tab browser masih terbuka."
+    "Admin dapat menampilkan klasifikasi dan daftar kegiatan terdaftar di halaman publik kartu NFC."
   ]
 }

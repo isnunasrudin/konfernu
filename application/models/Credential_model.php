@@ -138,11 +138,13 @@ class Credential_model extends CI_Model
 
 	public function public_by_hash($hash)
 	{
-		return $this->db->select('credentials.id, participants.name, participants.title, participants.kind, delegations.name AS delegation_name')
+		return $this->db->select('credentials.id, credentials.participant_id, participants.name, participants.title, participants.kind, groups.name AS group_name, delegations.name AS delegation_name')
 			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
+			->join('groups', 'groups.id = participants.group_id', 'left')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
-			->where('credentials.public_token_hash', $hash)->where('credentials.is_active', 1)
-			->where('credentials.public_enabled', 1)->where('participants.is_active', 1)->get()->row_array();
+			->where('credentials.public_token_hash', $hash)->where('credentials.is_active', 1)->where('credentials.method', 'nfc')
+			->where('credentials.public_enabled', 1)->where('participants.is_active', 1)
+			->where('participants.deleted_at', NULL)->get()->row_array();
 	}
 
 	public function set_public_link($id, $hash, $ciphertext)

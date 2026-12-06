@@ -13,6 +13,15 @@ class Event_model extends CI_Model
 			->group_by('events.id')->order_by('events.id', 'ASC')->get()->result_array();
 	}
 
+	public function public_enrollments($participant_id)
+	{
+		return $this->db->select('events.name')->from('event_participants')
+			->join('events', 'events.id = event_participants.event_id')
+			->where('event_participants.participant_id', $participant_id)
+			->where('events.is_active', 1)->where('events.deleted_at', NULL)
+			->order_by('events.id')->get()->result_array();
+	}
+
 	public function find($id)
 	{
 		return $this->db->get_where('events', array('id' => (int) $id, 'deleted_at' => NULL))->row_array();
