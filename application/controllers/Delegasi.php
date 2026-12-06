@@ -86,6 +86,7 @@ class Delegasi extends MY_Controller
 		$this->render('delegations/participant_batch', array(
 			'title' => 'Tambah peserta batch',
 			'delegation' => $delegation,
+			'sk' => $this->Delegation_model->current_sk((int) $id),
 			'groups' => $groups,
 			'group_id' => $group_id,
 			'entries' => $entries,

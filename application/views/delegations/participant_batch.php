@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-3xl">
+<section>
 	<a class="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('delegasi') ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar delegasi</a>
 	<h2 class="text-3xl font-bold tracking-tight">Tambah peserta batch</h2>
 	<p class="mb-6 mt-2 text-sm text-[var(--muted)]">Delegasi <strong class="text-[var(--ink)]"><?= html_escape($delegation['name']) ?></strong></p>
@@ -14,39 +14,59 @@
 		</div>
 	<?php endif; ?>
 
-	<?php if ($groups): ?>
-		<?= form_open(current_url(), array('class' => 'grid gap-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-7')) ?>
-			<div>
-				<label class="mb-2 block text-sm font-semibold" for="batch-group">Klasifikasi</label>
-				<select class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3 text-sm" id="batch-group" name="group_id" required>
-					<?php foreach ($groups as $group): ?>
-						<option value="<?= (int) $group['id'] ?>" <?= (int) $group['id'] === $group_id ? 'selected' : '' ?>><?= html_escape($group['name']) ?> · NFC</option>
-					<?php endforeach; ?>
-				</select>
-			</div>
-			<fieldset>
-				<legend class="mb-2 text-sm font-semibold">Daftar peserta</legend>
-				<p class="mb-3 text-sm text-[var(--muted)]">Jabatan opsional. Maksimal 100 peserta per batch.</p>
-				<div class="grid gap-3" id="batch-rows">
-					<?php foreach ($entries as $index => $entry): ?>
-						<div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" data-batch-row>
-							<label class="grid gap-1 text-sm font-medium">Nama
-								<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][name]" value="<?= html_escape($entry['name']) ?>" maxlength="190" required>
-							</label>
-							<label class="grid gap-1 text-sm font-medium">Jabatan
-								<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][title]" value="<?= html_escape($entry['title']) ?>" maxlength="150">
-							</label>
-							<button class="min-h-11 justify-self-start rounded-lg px-3 text-sm text-[var(--danger)]" type="button" data-remove-row>Hapus baris</button>
+	<div class="grid items-start gap-5 xl:grid-cols-2">
+		<div class="min-w-0">
+			<?php if ($groups): ?>
+				<?= form_open(current_url(), array('class' => 'grid gap-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-7')) ?>
+					<div>
+						<label class="mb-2 block text-sm font-semibold" for="batch-group">Klasifikasi</label>
+						<select class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3 text-sm" id="batch-group" name="group_id" required>
+							<?php foreach ($groups as $group): ?>
+								<option value="<?= (int) $group['id'] ?>" <?= (int) $group['id'] === $group_id ? 'selected' : '' ?>><?= html_escape($group['name']) ?> · NFC</option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+					<fieldset>
+						<legend class="mb-2 text-sm font-semibold">Daftar peserta</legend>
+						<p class="mb-3 text-sm text-[var(--muted)]">Jabatan opsional. Maksimal 100 peserta per batch.</p>
+						<div class="grid gap-3" id="batch-rows">
+							<?php foreach ($entries as $index => $entry): ?>
+								<div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" data-batch-row>
+									<label class="grid gap-1 text-sm font-medium">Nama
+										<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][name]" value="<?= html_escape($entry['name']) ?>" maxlength="190" required>
+									</label>
+									<label class="grid gap-1 text-sm font-medium">Jabatan
+										<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" name="participants[<?= $index ?>][title]" value="<?= html_escape($entry['title']) ?>" maxlength="150">
+									</label>
+									<button class="min-h-11 justify-self-start rounded-lg px-3 text-sm text-[var(--danger)]" type="button" data-remove-row>Hapus baris</button>
+								</div>
+							<?php endforeach; ?>
 						</div>
-					<?php endforeach; ?>
-				</div>
-				<button class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-bold text-[var(--brand)]" type="button" id="add-batch-row"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah baris</button>
-			</fieldset>
-			<button class="min-h-11 justify-self-end rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white" type="submit">Simpan daftar peserta</button>
-		<?= form_close() ?>
-	<?php else: ?>
-		<p class="rounded-xl border border-[var(--line)] bg-white p-4 text-sm">Buat atau aktifkan klasifikasi NFC di <a class="font-semibold text-[var(--brand)] underline" href="<?= site_url('kelompok') ?>">Kelompok</a> untuk menambahkan peserta.</p>
-	<?php endif; ?>
+						<button class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-bold text-[var(--brand)]" type="button" id="add-batch-row"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah baris</button>
+					</fieldset>
+					<button class="min-h-11 justify-self-end rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white" type="submit">Simpan daftar peserta</button>
+				<?= form_close() ?>
+			<?php else: ?>
+				<p class="rounded-xl border border-[var(--line)] bg-white p-4 text-sm">Buat atau aktifkan klasifikasi NFC di <a class="font-semibold text-[var(--brand)] underline" href="<?= site_url('kelompok') ?>">Kelompok</a> untuk menambahkan peserta.</p>
+			<?php endif; ?>
+		</div>
+		<aside class="min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-white" aria-labelledby="batch-sk-title">
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+				<h3 class="font-semibold" id="batch-sk-title">Surat Keputusan</h3>
+				<?php if ($sk): ?>
+					<?php $sk_url = html_escape(site_url('delegasi/sk_file/' . (int) $sk['id'])); ?>
+					<a class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--brand)]" href="<?= $sk_url ?>" target="_blank" rel="noopener">
+						Buka di tab baru <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+					</a>
+				<?php endif; ?>
+			</div>
+			<?php if ($sk): ?>
+				<iframe class="block h-[70vh] min-h-[28rem] w-full border-t border-[var(--line)]" src="<?= $sk_url ?>" title="Pratinjau Surat Keputusan"></iframe>
+			<?php else: ?>
+				<p class="px-5 pb-5 text-sm text-[var(--muted)]">Delegasi ini belum memiliki Surat Keputusan.</p>
+			<?php endif; ?>
+		</aside>
+	</div>
 </section>
 
 <script>

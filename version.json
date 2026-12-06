@@ -1,7 +1,7 @@
 {
-  "version": "1.20.0",
+  "version": "1.21.0",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat menghapus permanen partisipan yang berada di arsip setelah konfirmasi."
+    "Admin dapat melihat pratinjau Surat Keputusan saat menambahkan peserta delegasi."
   ]
 }
