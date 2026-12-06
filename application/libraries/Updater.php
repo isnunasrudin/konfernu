@@ -153,10 +153,11 @@ class Updater
 			return array('from' => $local['version'], 'to' => $remote_version);
 		} catch (Throwable $exception) {
 			$message = $exception->getMessage();
+			$progress = $this->progress();
+			$failed_at = ($progress['run_id'] ?? NULL) === $this->run_id ? (int) $progress['percent'] : 0;
 			$restored = TRUE;
 			if ($code_changed || ($database_backed_up && $migration_started)) {
-				$progress = $this->progress();
-				$this->set_progress('rolling_back', 'Memulihkan kode dan database dari cadangan…', (int) ($progress['percent'] ?? 0));
+				$this->set_progress('rolling_back', 'Memulihkan kode dan database dari cadangan…', $failed_at);
 			}
 			if ($code_changed) {
 				try { $this->restore_code($backup_zip, $installed, $original); }
@@ -168,7 +169,7 @@ class Updater
 			}
 			if ($log_id) $this->CI->db->where('id', $log_id)->update('update_runs', array('status' => $restored ? 'rolled_back' : 'failed', 'finished_at' => gmdate('Y-m-d H:i:s'), 'message' => $message));
 			if ($restored) @unlink($this->maintenance_path());
-			$this->set_progress('error', $message, 100);
+			$this->set_progress('error', $message, $failed_at);
 			return $this->fail($message);
 		} finally {
 			fclose($lock);
@@ -229,12 +230,14 @@ class Updater
 	private function extract_package($zip_path, $target)
 	{
 		$zip = new ZipArchive();
-		if ($zip->open($zip_path) !== TRUE || $zip->numFiles > (int) $this->config['update_max_files']) throw new RuntimeException('Arsip pembaruan tidak valid atau terlalu besar.');
-		if ( ! mkdir($target, DIR_WRITE_MODE, TRUE) && ! is_dir($target)) throw new RuntimeException('Folder ekstraksi tidak dapat dibuat.');
+		if ($zip->open($zip_path) !== TRUE) throw new RuntimeException('Paket yang diunduh tidak dapat dibuka sebagai ZIP.');
+		if ($zip->numFiles > (int) $this->config['update_max_files']) throw new RuntimeException('Jumlah berkas dalam paket melebihi batas ' . $this->config['update_max_files'] . '.');
+		if ( ! @mkdir($target, DIR_WRITE_MODE, TRUE) && ! is_dir($target)) throw new RuntimeException('Folder ekstraksi tidak dapat dibuat. Periksa izin tulis dan ruang disk.');
 		$total = 0;
 		$root = NULL;
 		for ($i = 0; $i < $zip->numFiles; $i++) {
-			$name = str_replace('\\', '/', $zip->getNameIndex($i));
+			$entry = $zip->getNameIndex($i);
+			$name = str_replace('\\', '/', $entry);
 			$parts = explode('/', trim($name, '/'));
 			if (count($parts) === 1 && substr($name, -1) === '/') {
 				if ($root === NULL) $root = $parts[0];
@@ -250,9 +253,21 @@ class Updater
 			if ($total > (int) $this->config['update_max_extract']) throw new RuntimeException('Ukuran hasil ekstraksi melebihi batas.');
 			$destination = $target . '/' . $relative;
 			$directory = dirname($destination);
-			if ( ! is_dir($directory) && ! mkdir($directory, DIR_WRITE_MODE, TRUE) && ! is_dir($directory)) throw new RuntimeException('Folder paket tidak dapat dibuat.');
-			$content = $zip->getFromIndex($i);
-			if ($content === FALSE || file_put_contents($destination, $content) === FALSE) throw new RuntimeException('Berkas paket tidak dapat diekstrak.');
+			if ( ! is_dir($directory) && ! @mkdir($directory, DIR_WRITE_MODE, TRUE) && ! is_dir($directory)) throw new RuntimeException('Folder paket tidak dapat dibuat: ' . dirname($relative));
+			$source = $zip->getStream($entry);
+			if ( ! $source) throw new RuntimeException('Berkas dalam ZIP tidak dapat dibaca: ' . $relative);
+			try {
+				$output = @fopen($destination, 'wb');
+				if ( ! $output) throw new RuntimeException('Berkas paket tidak dapat ditulis: ' . $relative . '. Periksa izin tulis dan ruang disk.');
+				try {
+					$bytes = @stream_copy_to_stream($source, $output, (int) $stats['size'] + 1);
+				} finally {
+					$closed = fclose($output);
+				}
+				if ($bytes !== (int) $stats['size'] || ! $closed) throw new RuntimeException('Ekstraksi berkas tidak selesai: ' . $relative . '. Periksa integritas arsip dan ruang disk.');
+			} finally {
+				fclose($source);
+			}
 		}
 		$zip->close();
 		if ( ! $root || ! is_file($target . '/version.json') || ! is_file($target . '/index.php')) throw new RuntimeException('Paket tidak memiliki struktur aplikasi yang benar.');

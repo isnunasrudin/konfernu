@@ -47,7 +47,14 @@ class Pembaruan extends MY_Controller
 		}
 		if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 		$result = $this->updater->run($sha, $run_id);
-		if ($result === FALSE) return $this->json(array('ok' => FALSE, 'message' => $this->updater->error()));
+		if ($result === FALSE) {
+			$progress = $this->updater->progress();
+			return $this->json(array(
+				'ok' => FALSE,
+				'message' => $this->updater->error(),
+				'percent' => ($progress['run_id'] ?? NULL) === $run_id ? (int) $progress['percent'] : 0
+			));
+		}
 		return $this->json(array('ok' => TRUE, 'message' => 'Pembaruan ' . $result['to'] . ' berhasil dipasang.'));
 	}
 

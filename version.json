@@ -1,7 +1,8 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "min_php": "7.4",
   "notes": [
-    "Perbaikan routing Apache untuk membuka halaman login dan rute aplikasi tanpa index.php."
+    "Modal pembaruan memeriksa hasil di server ketika respons akhir terputus.",
+    "Ekstraksi ZIP memakai lebih sedikit memori dan menampilkan tahap serta berkas saat terjadi kesalahan."
   ]
 }

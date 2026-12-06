@@ -189,14 +189,21 @@
 		showWaiting('Menunggu server menyiapkan pemasangan…');
 		let pollFailures = 0;
 
-		const poll = async function () {
-			if (!running) return;
+		const readProgress = async function () {
 			const request = new AbortController();
 			const timeout = window.setTimeout(function () { request.abort(); }, 3000);
 			try {
 				const response = await fetch('<?= site_url('pembaruan/progress') ?>', { credentials: 'same-origin', cache: 'no-store', signal: request.signal });
-				const state = await response.json();
 				if (!response.ok) throw new Error('Progress response unavailable');
+				return await response.json();
+			} finally {
+				window.clearTimeout(timeout);
+			}
+		};
+		const poll = async function () {
+			if (!running) return;
+			try {
+				const state = await readProgress();
 				pollFailures = 0;
 				if (running && state.run_id === runId && ['running', 'rolling_back'].includes(state.state)) {
 					renderProgress(state.message, state.percent, state.state);
@@ -205,26 +212,44 @@
 				if (running && ++pollFailures >= 3) {
 					label.textContent = 'Progres sementara tidak dapat dibaca. Menunggu hasil dari server…';
 				}
-			} finally {
-				window.clearTimeout(timeout);
 			}
 			if (running) window.setTimeout(poll, 1000);
 		};
 		window.setTimeout(poll, 600);
 		let finalMessage;
+		let finalPercent = null;
 		try {
 			const response = await fetch('<?= site_url('pembaruan/run') ?>', { method: 'POST', body: body, credentials: 'same-origin' });
 			const data = await response.json();
-			installed = !!data.ok;
+			if (typeof data.ok !== 'boolean') throw new Error('Invalid update response');
+			installed = data.ok;
+			finalPercent = data.percent ?? null;
 			finalMessage = data.message;
 			title.textContent = installed ? 'Pembaruan berhasil' : 'Pembaruan gagal';
 		} catch (error) {
-			title.textContent = 'Status pemasangan belum diketahui';
-			finalMessage = 'Koneksi terputus. Periksa riwayat pembaruan sebelum mencoba lagi.';
+			running = false;
+			label.textContent = 'Memeriksa hasil pemasangan di server…';
+			let terminal = null;
+			for (let attempt = 0; attempt < 4; attempt++) {
+				try {
+					const state = await readProgress();
+					if (state.run_id === runId && ['success', 'error'].includes(state.state)) {
+						terminal = state;
+						break;
+					}
+				} catch (readError) {
+					// The server may still be restarting or restoring its files.
+				}
+				if (attempt < 3) await new Promise(function (resolve) { window.setTimeout(resolve, 1000); });
+			}
+			installed = !!terminal && terminal.state === 'success';
+			finalPercent = terminal ? terminal.percent : null;
+			title.textContent = installed ? 'Pembaruan berhasil' : terminal ? 'Pembaruan gagal' : 'Status pemasangan belum diketahui';
+			finalMessage = terminal ? terminal.message : 'Respons akhir belum tersedia. Periksa riwayat pembaruan sebelum mencoba lagi.';
 		} finally {
 			running = false;
 			if (installed) renderProgress(finalMessage, 100, 'success');
-			else renderProgress(finalMessage, bar.value, 'error');
+			else renderProgress(finalMessage, finalPercent ?? bar.value, title.textContent === 'Status pemasangan belum diketahui' ? 'idle' : 'error');
 			showMessage(finalMessage, !installed);
 			close.disabled = false;
 			close.textContent = installed ? 'Muat ulang aplikasi' : 'Tutup';
