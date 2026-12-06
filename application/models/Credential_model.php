@@ -55,6 +55,17 @@ class Credential_model extends CI_Model
 			->get()->row_array();
 	}
 
+	public function nfc_serial_matches($uid, $web_uid)
+	{
+		if ($uid === NULL && $web_uid === NULL) return array();
+		$this->db->select('credentials.*, participants.name AS participant_name, participants.is_active AS participant_active, participants.deleted_at AS participant_deleted_at')
+			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
+			->where('credentials.method', 'nfc')->group_start();
+		if ($uid !== NULL) $this->db->or_where('credentials.nfc_uid', $uid);
+		if ($web_uid !== NULL) $this->db->or_where('credentials.nfc_web_uid', $web_uid);
+		return $this->db->group_end()->get()->result_array();
+	}
+
 	private function replace($participant_id, $method, $credential, $allow_inactive = FALSE)
 	{
 		$this->db->trans_begin();
@@ -70,11 +81,7 @@ class Credential_model extends CI_Model
 		}
 
 		if ($method === 'nfc') {
-			$this->db->from('credentials')->where('method', 'nfc')->group_start();
-			foreach (array('nfc_uid', 'nfc_web_uid') as $column) {
-				if ($credential[$column] !== NULL) $this->db->or_where($column, $credential[$column]);
-			}
-			$matches = $this->db->group_end()->get()->result_array();
+			$matches = $this->nfc_serial_matches($credential['nfc_uid'], $credential['nfc_web_uid']);
 			if ($matches) {
 				$existing = $matches[0];
 				if (count($matches) !== 1 || (int) $existing['participant_id'] !== (int) $participant_id || ! $existing['is_active']) {

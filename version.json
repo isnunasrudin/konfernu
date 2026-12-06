@@ -1,7 +1,7 @@
 {
-  "version": "1.25.0",
+  "version": "1.25.1",
   "min_php": "7.4",
   "notes": [
-    "Halaman pengelolaan tautan NDEF menampilkan jabatan dan delegasi pemegang kartu."
+    "Pendaftaran NFC menampilkan pemilik dan status kredensial saat serial masih terkait dengan kartu terdaftar."
   ]
 }

@@ -3,6 +3,21 @@
 	<div class="mb-6"><p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--brand)]">Pendaftaran NFC</p><h2 class="text-3xl font-semibold tracking-[-.06em]">Daftarkan kartu peserta</h2><p class="mt-2 text-sm text-[var(--muted)]">Kartu akan terhubung ke profil peserta ini.</p></div>
 	<div class="mb-5 rounded-2xl border border-[var(--line)] bg-white p-5"><p class="text-xs text-[var(--muted)]">Partisipan</p><p class="mt-1 text-lg font-semibold"><?= html_escape($participant['name']) ?></p><p class="mt-1 text-sm text-[var(--muted)]"><?= html_escape($participant['title'] ?: 'Peserta') ?><?= $participant['delegation_id'] ? '' : '' ?></p></div>
 	<?php if ($error || validation_errors()): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($error ?: strip_tags(validation_errors())) ?></p><?php endif; ?>
+	<?php if ($conflicts): ?>
+		<section class="mb-4 rounded-xl border border-[var(--line)] bg-white p-4" aria-labelledby="nfc-matches">
+			<h3 class="text-sm font-semibold" id="nfc-matches">Kredensial dengan serial yang cocok</h3>
+			<ul class="mt-2 space-y-2 text-sm">
+				<?php foreach ($conflicts as $match): ?>
+					<li>
+						<strong><?= html_escape($match['participant_name']) ?></strong> · ID partisipan <?= (int) $match['participant_id'] ?>
+						<span class="block text-xs text-[var(--muted)]">
+							<?= $match['is_active'] ? 'Kartu aktif' : 'Kartu dicabut' ?> · <?= $match['participant_deleted_at'] !== NULL ? 'Partisipan di Arsip' : ($match['participant_active'] ? 'Partisipan aktif' : 'Partisipan nonaktif') ?>
+						</span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
+	<?php endif; ?>
 	<?= form_open(current_url(), array('id' => 'register-nfc', 'class' => 'rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8')) ?>
 		<label class="mb-2 block text-sm font-bold" for="uid">Serial reader USB</label>
 		<p class="mb-4 text-xs leading-5 text-[var(--muted)]">Fokuskan kolom ini, lalu tempel kartu pada reader. UID numerik akan masuk seperti ketikan keyboard.</p>

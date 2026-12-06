@@ -24,6 +24,7 @@ class Kartu extends MY_Controller
 		}
 
 		$error = NULL;
+		$conflicts = array();
 		$active = $this->Credential_model->active_nfc($participant['id']);
 		$this->load->helper('nfc');
 		if ($this->input->method() === 'post') {
@@ -32,15 +33,32 @@ class Kartu extends MY_Controller
 			$web_uid = nfc_web_uid($web_serial);
 			if ($this->form_validation->run()) {
 				$uid = trim((string) $this->input->post('uid'));
+				$uid = $uid === '' ? NULL : $uid;
 				if ($web_serial !== NULL && $web_serial !== '' && ! $web_uid) {
 					$error = 'Serial NFC dari HP tidak valid.';
-				} elseif ($uid === '' && ! $web_uid) {
+				} elseif ($uid === NULL && ! $web_uid) {
 					$error = 'Pindai kartu dengan reader USB atau NFC HP.';
-				} elseif ($this->Credential_model->register_nfc($participant['id'], $uid === '' ? NULL : $uid, $this->current_user['id'], $web_uid)) {
+				} elseif ( ! $participant['is_active']) {
+					$error = 'Aktifkan partisipan terlebih dahulu untuk mendaftarkan kartu.';
+				} elseif ($this->Credential_model->register_nfc($participant['id'], $uid, $this->current_user['id'], $web_uid)) {
 					$this->session->set_flashdata('success', 'Kartu NFC berhasil didaftarkan.');
 					redirect('partisipan');
 				} else {
-					$error = 'Serial sudah digunakan kartu lain atau kedua serial tidak cocok dengan pasangan yang tersimpan.';
+					$conflicts = $this->Credential_model->nfc_serial_matches($uid, $web_uid);
+					$error = 'Pendaftaran kartu gagal. Coba lagi.';
+					if (count($conflicts) > 1) {
+						$error = 'Serial USB dan NFC HP terdaftar pada dua kredensial berbeda. Kosongkan kedua kolom lalu pindai kartu fisik yang sama.';
+					} elseif ($conflicts) {
+						$match = $conflicts[0];
+						if ((int) $match['participant_id'] !== (int) $participant['id']) {
+							$error = 'Serial NFC masih terikat ke partisipan lain.';
+						} elseif ( ! $match['is_active']) {
+							$error = 'Serial NFC masih tercatat pada kartu lama yang sudah dicabut.';
+						} elseif (($uid !== NULL && $match['nfc_uid'] !== NULL && $uid !== $match['nfc_uid'])
+							|| ($web_uid !== NULL && $match['nfc_web_uid'] !== NULL && $web_uid !== $match['nfc_web_uid'])) {
+							$error = 'Serial USB dan NFC HP tidak cocok dengan pasangan yang tersimpan. Pindai kembali kartu fisik yang sama.';
+						}
+					}
 				}
 			}
 		}
@@ -48,6 +66,7 @@ class Kartu extends MY_Controller
 			'title' => 'Daftarkan kartu NFC',
 			'participant' => $participant,
 			'active' => $active,
+			'conflicts' => $conflicts,
 			'error' => $error
 		));
 	}
