@@ -1,7 +1,7 @@
 {
-  "version": "1.25.1",
+  "version": "1.25.2",
   "min_php": "7.4",
   "notes": [
-    "Pendaftaran NFC menampilkan pemilik dan status kredensial saat serial masih terkait dengan kartu terdaftar."
+    "Pencabutan dan penggantian kartu NFC membebaskan serial untuk didaftarkan kembali. Migrasi membersihkan kartu NFC lama yang sudah dicabut dan mempertahankan riwayat presensi."
   ]
 }

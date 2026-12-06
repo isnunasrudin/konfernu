@@ -108,8 +108,12 @@ class Credential_model extends CI_Model
 		$now = gmdate('Y-m-d H:i:s');
 		$this->db->where('participant_id', (int) $participant_id)
 			->where('method', $method)
-			->where('is_active', 1)
-			->update('credentials', array('is_active' => 0, 'revoked_at' => $now));
+			->where('is_active', 1);
+		if ($method === 'nfc') {
+			$this->db->delete('credentials');
+		} else {
+			$this->db->update('credentials', array('is_active' => 0, 'revoked_at' => $now));
+		}
 		$this->db->insert('credentials', $credential + array(
 			'participant_id' => (int) $participant_id,
 			'method' => $method,
@@ -129,9 +133,14 @@ class Credential_model extends CI_Model
 
 	public function revoke($id)
 	{
+		if ( ! $this->db->delete('credentials', array('id' => (int) $id, 'method' => 'nfc'))) return FALSE;
+		if ($this->db->affected_rows() === 1) return TRUE;
+
 		return $this->db->where('id', (int) $id)
+			->where('method', 'qr')
 			->where('is_active', 1)
-			->update('credentials', array('is_active' => 0, 'public_enabled' => 0, 'revoked_at' => gmdate('Y-m-d H:i:s')));
+			->update('credentials', array('is_active' => 0, 'public_enabled' => 0, 'revoked_at' => gmdate('Y-m-d H:i:s')))
+			&& $this->db->affected_rows() === 1;
 	}
 
 	public function public_credential($id)

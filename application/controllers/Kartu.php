@@ -114,8 +114,10 @@ class Kartu extends MY_Controller
 		if ($this->input->method() !== 'post') {
 			show_404();
 		}
-		$this->Credential_model->revoke((int) $id);
-		$this->session->set_flashdata('success', 'Kredensial berhasil dicabut.');
+		$saved = $this->Credential_model->revoke((int) $id);
+		$this->session->set_flashdata($saved ? 'success' : 'error', $saved
+			? 'Kredensial berhasil dicabut.'
+			: 'Kredensial tidak dapat dicabut. Periksa apakah kartu masih terdaftar.');
 		redirect('partisipan');
 	}
 
