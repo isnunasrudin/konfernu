@@ -14,7 +14,9 @@
 					<input class="min-h-13 w-full rounded-xl border border-[var(--line)] bg-white py-3 pl-11 pr-4 text-sm transition focus:border-[var(--focus)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus)]" id="passkey-password" type="password" autocomplete="current-password" required>
 				</div>
 			</div>
-			<button class="button-primary disabled:opacity-60" type="submit" disabled>Buat passkey</button>
+			<button class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white transition enabled:hover:bg-[var(--brand-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled>
+				<i class="fa-solid fa-fingerprint" aria-hidden="true"></i> Buat passkey
+			</button>
 			<p class="text-sm text-[var(--muted)]" role="status"></p>
 		</form>
 	<?php else: ?>
@@ -34,7 +36,7 @@
 						<?php if ($item['password_stamp'] !== $current_user['password_stamp']): ?><p class="text-xs text-[var(--muted)]">Kedaluwarsa setelah kata sandi diubah.</p><?php endif; ?>
 					</div>
 					<?= form_open('passkey/revoke/' . $item['credential_hash']) ?>
-						<button type="submit" class="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold text-[var(--danger)]">Cabut</button>
+						<button type="submit" class="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--line)] px-5 text-sm font-bold text-[var(--danger)] transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">Cabut passkey</button>
 					<?= form_close() ?>
 				</li>
 			<?php endforeach; ?>
