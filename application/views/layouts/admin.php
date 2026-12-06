@@ -39,6 +39,7 @@
 					array('rekap', 'fa-chart-column', 'Rekap')
 				),
 				'Sistem' => array(
+					array('akun', 'fa-user-shield', 'Manajemen akun'),
 					array('pengaturan', 'fa-sliders', 'Pengaturan'),
 					array('migrasi', 'fa-database', 'Migrasi'),
 					array('pembaruan', 'fa-cloud-arrow-down', 'Pembaruan')

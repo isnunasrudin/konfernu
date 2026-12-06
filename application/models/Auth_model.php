@@ -14,11 +14,23 @@ class Auth_model extends CI_Model
 			return FALSE;
 		}
 
+		return $this->session_user($user);
+	}
+
+	public function active_user($id)
+	{
+		$user = $this->db->get_where('users', array('id' => $id, 'is_active' => 1))->row_array();
+		return $user ? $this->session_user($user) : FALSE;
+	}
+
+	private function session_user($user)
+	{
 		return array(
 			'id' => (int) $user['id'],
 			'name' => $user['name'],
 			'email' => $user['email'],
-			'role' => $user['role']
+			'role' => $user['role'],
+			'password_stamp' => hash('sha256', $user['password_hash'])
 		);
 	}
 }

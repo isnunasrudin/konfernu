@@ -9,6 +9,18 @@ class MY_Controller extends CI_Controller
 	{
 		parent::__construct();
 		$this->current_user = $this->session->userdata('user');
+		if ($this->current_user) {
+			$this->load->model('Auth_model');
+			$user = $this->Auth_model->active_user((int) $this->current_user['id']);
+			$stamp = $this->current_user['password_stamp'] ?? NULL;
+			if ( ! $user || ($stamp !== NULL && ! hash_equals($user['password_stamp'], $stamp))) {
+				$this->session->unset_userdata('user');
+				$this->current_user = NULL;
+			} else {
+				$this->current_user = $user;
+				$this->session->set_userdata('user', $user);
+			}
+		}
 	}
 
 	protected function require_role($roles)
