@@ -1,7 +1,7 @@
 {
-  "version": "1.26.0",
+  "version": "1.26.1",
   "min_php": "7.4",
   "notes": [
-    "Panitia menggunakan QR untuk presensi. Migrasi menerbitkan QR untuk panitia yang sudah terdaftar dan melepas kartu NFC lama mereka."
+    "Label Panitia menunjukkan QR pada formulir partisipan dan daftar kelompok."
   ]
 }

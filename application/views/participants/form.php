@@ -10,7 +10,7 @@
 				<option value="">Pilih kelompok</option>
 				<?php foreach ($groups as $group): ?>
 					<?php if ($record['group_id'] && $record['kind'] !== $group['kind']) continue; ?>
-					<option value="<?= (int) $group['id'] ?>" data-kind="<?= html_escape($group['kind']) ?>" <?= (int) set_value('group_id', $record['group_id']) === (int) $group['id'] ? 'selected' : '' ?>><?= html_escape($group['name']) ?> · <?= $group['kind'] === 'guest' ? 'QR' : 'NFC' ?></option>
+					<option value="<?= (int) $group['id'] ?>" data-kind="<?= html_escape($group['kind']) ?>" <?= (int) set_value('group_id', $record['group_id']) === (int) $group['id'] ? 'selected' : '' ?>><?= html_escape($group['name']) ?> · <?= $group['kind'] === 'participant' ? 'NFC' : 'QR' ?></option>
 				<?php endforeach; ?>
 			</select>
 		</div>
