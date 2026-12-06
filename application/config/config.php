@@ -336,6 +336,10 @@ $config['cache_query_string'] = FALSE;
 |
 */
 $config['encryption_key'] = getenv('KONFERNU_ENCRYPTION_KEY') ?: '';
+if ($config['encryption_key'] === '' && is_file(__DIR__ . '/installation.php')) {
+	$installation = require __DIR__ . '/installation.php';
+	$config['encryption_key'] = $installation['encryption_key'];
+}
 
 /*
 |--------------------------------------------------------------------------

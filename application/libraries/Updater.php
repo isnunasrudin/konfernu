@@ -3,6 +3,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Updater
 {
+	private $run_id;
 	private $CI;
 	private $config;
 	private $storage;
@@ -88,9 +89,10 @@ class Updater
 		return $errors;
 	}
 
-	public function run($expected_sha)
+	public function run($expected_sha, $run_id)
 	{
 		$this->error = '';
+		$this->run_id = $run_id;
 		$problems = $this->preflight();
 		if ($problems) return $this->fail(implode(' ', $problems));
 		$remote = $this->check();
@@ -147,6 +149,10 @@ class Updater
 		} catch (Throwable $exception) {
 			$message = $exception->getMessage();
 			$restored = TRUE;
+			if ($code_changed || ($database_backed_up && $migration_started)) {
+				$progress = $this->progress();
+				$this->set_progress('rolling_back', 'Memulihkan kode dan database dari cadangan…', (int) ($progress['percent'] ?? 0));
+			}
 			if ($code_changed) {
 				try { $this->restore_code($backup_zip, $installed, $original); }
 				catch (Throwable $restore_error) { $restored = FALSE; $message .= ' Pemulihan kode gagal: ' . $restore_error->getMessage(); }
@@ -291,7 +297,7 @@ class Updater
 		$private_prefix = rtrim(str_replace('\\', '/', $this->storage), '/') . '/';
 		$absolute = str_replace('\\', '/', FCPATH . $relative);
 		$private_storage = strpos($absolute, $private_prefix) === 0;
-		return $private_storage || $relative === 'application/config/database.php' || $relative === '.env' || strpos($relative, '.git/') === 0 || strpos($relative, 'application/logs/') === 0 || strpos($relative, 'application/cache/') === 0 || strpos($relative, 'assets/uploads/') === 0 || strpos($relative, 'konfernu-private-storage/') === 0;
+		return $private_storage || in_array($relative, array('application/config/database.php', 'application/config/installation.php'), TRUE) || strpos($relative, 'application/config/.installation-') === 0 || $relative === '.env' || strpos($relative, '.git/') === 0 || strpos($relative, 'application/logs/') === 0 || strpos($relative, 'application/cache/') === 0 || strpos($relative, 'assets/uploads/') === 0 || strpos($relative, 'konfernu-private-storage/') === 0;
 	}
 
 	private function github_headers()
@@ -341,7 +347,7 @@ class Updater
 	private function set_progress($state, $message, $percent)
 	{
 		if ( ! is_dir($this->storage)) @mkdir($this->storage, DIR_WRITE_MODE, TRUE);
-		file_put_contents($this->progress_file, json_encode(array('state' => $state, 'message' => $message, 'percent' => $percent, 'updated_at' => gmdate('c'))), LOCK_EX);
+		file_put_contents($this->progress_file, json_encode(array('run_id' => $this->run_id, 'state' => $state, 'message' => $message, 'percent' => $percent, 'updated_at' => gmdate('c'))), LOCK_EX);
 	}
 
 	private function fail($message)

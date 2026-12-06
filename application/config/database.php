@@ -25,3 +25,9 @@ $db['default'] = array(
 	'failover' => array(),
 	'save_queries' => FALSE
 );
+
+$installation_file = __DIR__ . '/installation.php';
+if (is_file($installation_file)) {
+	$installation = require $installation_file;
+	$db['default'] = array_replace($db['default'], $installation['database']);
+}

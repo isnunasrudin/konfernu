@@ -1,4 +1,6 @@
 .DS_Store
+/application/config/installation.php
+/application/config/.installation-*
 
 application/cache/*
 !application/cache/index.html

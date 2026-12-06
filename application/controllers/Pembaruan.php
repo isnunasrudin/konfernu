@@ -41,14 +41,19 @@ class Pembaruan extends MY_Controller
 		if ( ! preg_match('/^[a-f0-9]{40}$/i', $sha)) {
 			return $this->json(array('ok' => FALSE, 'message' => 'Commit pembaruan tidak valid. Periksa versi kembali.'));
 		}
+		$run_id = (string) $this->input->post('run_id');
+		if ( ! preg_match('/^[a-f0-9]{32}$/D', $run_id)) {
+			return $this->json(array('ok' => FALSE, 'message' => 'Identitas proses tidak valid. Periksa versi kembali.'));
+		}
 		if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-		$result = $this->updater->run($sha);
+		$result = $this->updater->run($sha, $run_id);
 		if ($result === FALSE) return $this->json(array('ok' => FALSE, 'message' => $this->updater->error()));
 		return $this->json(array('ok' => TRUE, 'message' => 'Pembaruan ' . $result['to'] . ' berhasil dipasang.'));
 	}
 
 	public function progress()
 	{
+		$this->output->set_header('Cache-Control: no-store');
 		return $this->json($this->updater->progress());
 	}
 

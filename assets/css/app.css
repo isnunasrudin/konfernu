@@ -196,3 +196,41 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	width: 1rem;
 	text-align: center;
 }
+
+.update-progress-track {
+	position: relative;
+	height: .65rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--brand-soft);
+}
+.update-progress-fill {
+	display: block;
+	width: 0;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, var(--brand-strong), var(--focus));
+	transition: width .35s ease;
+}
+.update-progress-track[data-mode="waiting"] .update-progress-fill {
+	width: 36% !important;
+	animation: update-progress-sweep 1.55s ease-in-out infinite;
+}
+.update-progress-track[data-mode="error"] .update-progress-fill { background: var(--danger); }
+.update-progress-track[data-mode="rolling_back"] .update-progress-fill { background: var(--stage-gold); }
+@keyframes update-progress-sweep {
+	from { transform: translateX(-105%); }
+	to { transform: translateX(285%); }
+}
+.update-step { color: var(--muted); }
+.update-step-marker { background: var(--surface-muted); }
+.update-step[data-state="running"],
+.update-step[data-state="rolling_back"] {
+	background: var(--brand-soft);
+	color: var(--forest);
+	font-weight: 600;
+}
+.update-step[data-state="running"] .update-step-marker { background: var(--brand); color: white; }
+.update-step[data-state="rolling_back"] .update-step-marker { background: var(--stage-gold); color: var(--forest); }
+.update-step[data-state="complete"] .update-step-marker { background: var(--brand-soft); color: var(--brand); }
+.update-step[data-state="error"] { background: #fff1ef; color: var(--danger); }
