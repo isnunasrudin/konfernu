@@ -31,7 +31,7 @@
 							<?= form_close() ?>
 							<button type="button" class="min-h-11 rounded-lg px-3 text-xs font-bold text-[var(--danger)] hover:bg-red-50"
 								data-permanent-delete="<?= html_escape(site_url('kegiatan/hapus_permanen/' . (int) $event['id'])) ?>"
-								data-event-name="<?= html_escape($event['name']) ?>" data-attendance-count="<?= (int) $event['attendance_count'] ?>">Hapus permanen</button>
+								data-record-name="<?= html_escape($event['name']) ?>" data-delete-detail="Kegiatan, daftar kepesertaan, dan <?= (int) $event['attendance_count'] ?> catatan presensi akan dihapus.">Hapus permanen</button>
 						<?php else: ?>
 							<span class="rounded-full px-2.5 py-1 text-xs font-bold <?= $event['is_open'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $event['is_open'] ? 'Dibuka' : 'Ditutup' ?></span>
 							<a class="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-bold text-[var(--brand)] hover:bg-[var(--surface-muted)]" href="<?= site_url('kegiatan/detail/' . $event['id']) ?>">Kelola</a>
@@ -59,41 +59,6 @@
 	</aside>
 	<?php endif; ?>
 </div>
-<?php if ($archived && $events): ?>
-<dialog id="delete-event-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[var(--line)] bg-white p-5 text-[var(--ink)] shadow-2xl backdrop:bg-[var(--forest)]/65 sm:p-6" aria-labelledby="delete-event-title">
-	<h3 id="delete-event-title" class="text-lg font-bold">Hapus kegiatan permanen?</h3>
-	<p class="mt-2 break-words text-sm font-semibold" id="delete-event-name"></p>
-	<p class="mt-2 text-sm leading-6 text-[var(--muted)]">Kegiatan, daftar kepesertaan, dan <strong id="delete-event-attendance"></strong> akan dihapus. Tindakan ini tidak bisa dipulihkan.</p>
-	<?= form_open('kegiatan', array('id' => 'delete-event-form', 'class' => 'mt-5 space-y-4')) ?>
-		<label class="grid gap-2 text-sm font-semibold" for="delete-event-confirmation">Ketik HAPUS untuk melanjutkan
-			<input id="delete-event-confirmation" class="min-h-11 w-full rounded-lg border border-[var(--line)] px-3 font-normal" type="text" name="confirmation" pattern="HAPUS" autocomplete="off" required>
-		</label>
-		<div class="flex flex-wrap justify-end gap-2">
-			<button type="button" id="cancel-delete-event" class="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-bold">Batal</button>
-			<button type="submit" class="min-h-11 rounded-lg bg-[var(--danger)] px-4 text-sm font-bold text-white disabled:opacity-60" disabled>Hapus permanen</button>
-		</div>
-	<?= form_close() ?>
-</dialog>
-<script>
-(function () {
-	const dialog = document.getElementById('delete-event-dialog');
-	const form = document.getElementById('delete-event-form');
-	const input = document.getElementById('delete-event-confirmation');
-	const submit = form.querySelector('button[type="submit"]');
-	document.querySelectorAll('[data-permanent-delete]').forEach(function (button) {
-		button.addEventListener('click', function () {
-			form.reset();
-			form.action = button.dataset.permanentDelete;
-			document.getElementById('delete-event-name').textContent = button.dataset.eventName;
-			document.getElementById('delete-event-attendance').textContent = button.dataset.attendanceCount + ' catatan presensi';
-			submit.disabled = true;
-			dialog.showModal();
-			input.focus();
-		});
-	});
-	input.addEventListener('input', function () { submit.disabled = input.value !== 'HAPUS'; });
-	document.getElementById('cancel-delete-event').addEventListener('click', function () { dialog.close(); });
-	form.addEventListener('submit', function () { submit.disabled = true; });
-}());
-</script>
-<?php endif; ?>
+<?php if ($archived && $events) $this->load->view('components/permanent_delete', array(
+	'dialog_title' => 'Hapus kegiatan permanen?', 'return_route' => 'kegiatan'
+)); ?>

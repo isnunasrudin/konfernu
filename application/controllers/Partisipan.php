@@ -300,6 +300,47 @@ class Partisipan extends MY_Controller
 		$this->change_archive((int) $id, FALSE);
 	}
 
+	public function hapus_permanen($id)
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$id = (int) $id;
+		if ($this->input->post('confirmation') !== 'HAPUS') {
+			$this->session->set_flashdata('error', 'Ketik HAPUS untuk mengonfirmasi penghapusan permanen.');
+			redirect('partisipan?arsip=1');
+		}
+		$deleted = $this->Participant_model->permanently_delete_archived($id);
+		if ( ! $deleted) {
+			$this->session->set_flashdata('error', 'Penghapusan permanen gagal. Pastikan partisipan masih berada di arsip.');
+			redirect('partisipan?arsip=1');
+		}
+
+		$this->load->library('private_documents');
+		$failed = FALSE;
+		$files = array_merge(array($deleted['photo_path']), $deleted['mandate_files']);
+		foreach (array_unique(array_filter($files)) as $file) {
+			if ( ! preg_match('~\A(?:committee-photos|mandates)/[a-z0-9._-]+\z~i', $file)) continue;
+			if (strpos($file, 'committee-photos/') === 0) {
+				$shared = $this->db->where('photo_path', $file)->count_all_results('participants') > 0;
+			} elseif (strpos($file, 'mandates/') === 0) {
+				$shared = $this->db->where('file_path', $file)->count_all_results('mandates') > 0;
+			} else {
+				continue;
+			}
+			$path = $shared ? FALSE : $this->private_documents->absolute_path($file);
+			if ($path && ! @unlink($path)) $failed = TRUE;
+		}
+		$detail = $deleted['name'] . ' · ' . (int) $deleted['attendance_count'] . ' catatan presensi dihapus.';
+		if ($failed) {
+			$detail .= ' Pembersihan file belum lengkap.';
+			log_message('error', 'Pembersihan file partisipan setelah penghapusan gagal. ID ' . $id);
+		}
+		$this->activity_audit->describe($detail, $id);
+		$this->session->set_flashdata('success', $failed
+			? 'Partisipan sudah dihapus permanen. Sebagian file belum dapat dibersihkan.'
+			: 'Partisipan dan data terkait berhasil dihapus permanen.');
+		redirect('partisipan?arsip=1');
+	}
+
 	private function change_archive($id, $archived)
 	{
 		if ($this->input->method() !== 'post') show_404();

@@ -54,6 +54,10 @@
 							<?= form_open('partisipan/pulihkan/' . (int) $person['id']) ?>
 								<button class="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-bold text-[var(--brand)] hover:bg-[var(--page)]" type="submit">Pulihkan</button>
 							<?= form_close() ?>
+							<button type="button" class="mt-1 min-h-11 rounded-lg px-3 text-xs font-bold text-[var(--danger)] hover:bg-red-50"
+								data-permanent-delete="<?= html_escape(site_url('partisipan/hapus_permanen/' . (int) $person['id'])) ?>"
+								data-record-name="<?= html_escape($person['name']) ?>"
+								data-delete-detail="Data partisipan, kartu NFC atau QR, daftar kepesertaan, presensi, foto, dan surat mandatnya akan dihapus.">Hapus permanen</button>
 						<?php else: ?>
 						<?php $actions_id = 'participant-actions-' . (int) $person['id']; ?>
 						<button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-semibold hover:bg-[var(--surface-muted)]" type="button" popovertarget="<?= $actions_id ?>" aria-label="Aksi untuk <?= html_escape($person['name']) ?>">
@@ -105,6 +109,9 @@
 		</table>
 	</div>
 </section>
+<?php if ($archived && $participants) $this->load->view('components/permanent_delete', array(
+	'dialog_title' => 'Hapus partisipan permanen?', 'return_route' => 'partisipan'
+)); ?>
 
 <script>
 document.querySelectorAll('button[popovertarget^="participant-actions-"]').forEach(function (trigger) {

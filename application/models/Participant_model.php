@@ -62,6 +62,35 @@ class Participant_model extends CI_Model
 			&& $this->db->affected_rows() === 1;
 	}
 
+	public function permanently_delete_archived($id)
+	{
+		if ( ! $this->db->trans_begin()) return FALSE;
+		$query = $this->db->query('SELECT name, photo_path FROM participants WHERE id = ? AND deleted_at IS NOT NULL FOR UPDATE', array($id));
+		if ( ! $query || ! ($participant = $query->row_array())) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
+		$mandates = $this->db->select('file_path')->get_where('mandates', array('participant_id' => $id))->result_array();
+		$participant['mandate_files'] = array_column($mandates, 'file_path');
+		if ( ! $this->db->where('participant_id', $id)->delete('attendance')) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
+		$participant['attendance_count'] = $this->db->affected_rows();
+		foreach (array('event_participants', 'credentials', 'mandates', 'participant_group_migration_archive') as $table) {
+			if ( ! $this->db->where('participant_id', $id)->delete($table)) {
+				$this->db->trans_rollback();
+				return FALSE;
+			}
+		}
+		if ( ! $this->db->where('id', $id)->delete('participants') || $this->db->affected_rows() !== 1
+			|| ! $this->db->trans_status() || ! $this->db->trans_commit()) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
+		return $participant;
+	}
+
 	public function create_guest_with_qr($data, $created_by)
 	{
 		$this->load->model('Credential_model');

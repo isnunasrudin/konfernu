@@ -65,7 +65,8 @@ class Activity_audit
 		$actor = $this->actor ?: ($this->ci->session->userdata('user') ?? array());
 		$target = $this->target_id;
 		if ($target === NULL && in_array($route, array(
-			'partisipan/edit', 'partisipan/status', 'partisipan/hapus', 'partisipan/pulihkan', 'kartu/nfc', 'kartu/qr', 'kartu/cetak_qr', 'kartu/revoke', 'kartu/publik',
+			'partisipan/edit', 'partisipan/status', 'partisipan/hapus', 'partisipan/pulihkan', 'partisipan/hapus_permanen',
+			'kartu/nfc', 'kartu/qr', 'kartu/cetak_qr', 'kartu/revoke', 'kartu/publik',
 			'delegasi/edit', 'delegasi/sk_file', 'delegasi/tambah_peserta', 'mandat/detail', 'mandat/file',
 			'kegiatan/detail', 'kegiatan/status', 'kegiatan/hapus', 'kegiatan/pulihkan', 'kegiatan/hapus_permanen',
 			'id_card/index', 'id_card/cetak', 'akun/ubah', 'akun/status'
@@ -153,6 +154,7 @@ class Activity_audit
 			'partisipan/status' => 'Ubah status partisipan',
 			'partisipan/hapus' => 'Arsipkan partisipan',
 			'partisipan/pulihkan' => 'Pulihkan partisipan',
+			'partisipan/hapus_permanen' => 'Hapus permanen partisipan',
 			'kartu/nfc' => 'Daftarkan kartu NFC',
 			'kartu/qr' => 'Terbitkan kode QR',
 			'kartu/revoke' => 'Cabut kredensial kartu',
