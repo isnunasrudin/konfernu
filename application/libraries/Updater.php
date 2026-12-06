@@ -381,6 +381,8 @@ class Updater
 
 	private function preserved_path($relative)
 	{
+		if ($relative === 'files/.gitkeep') return FALSE;
+		if (strpos($relative, 'files/') === 0) return TRUE;
 		$private_prefix = rtrim(str_replace('\\', '/', $this->storage), '/') . '/';
 		$absolute = str_replace('\\', '/', FCPATH . $relative);
 		$private_storage = strpos($absolute, $private_prefix) === 0;

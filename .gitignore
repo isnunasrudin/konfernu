@@ -1,6 +1,9 @@
 .DS_Store
 /application/config/installation.php
 /application/config/.installation-*
+/files/*
+!/files/.gitkeep
+/assets/uploads/
 
 application/cache/*
 !application/cache/index.html

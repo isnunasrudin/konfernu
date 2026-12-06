@@ -3,6 +3,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Publik extends CI_Controller
 {
+	public function logo($filename = '')
+	{
+		if ( ! preg_match('/\A[a-f0-9]{32}(?:[0-9]{1,3})?\.(?:jpe?g|png|webp)\z/i', $filename)) show_404();
+		$this->load->library('private_documents');
+		$path = $this->private_documents->absolute_path('logos/' . $filename);
+		if ( ! $path) show_404();
+		$mime = mime_content_type($path);
+		if ( ! in_array($mime, array('image/jpeg', 'image/png', 'image/webp'), TRUE)) show_404();
+		$this->output->set_content_type($mime)
+			->set_header('X-Content-Type-Options: nosniff')
+			->set_output(file_get_contents($path));
+	}
+
 	public function index($token = '')
 	{
 		$this->load->model('Credential_model');

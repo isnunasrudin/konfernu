@@ -65,12 +65,9 @@ class Pengaturan extends MY_Controller
 	private function save_logo()
 	{
 		if (empty($_FILES['logo']['name'])) return NULL;
-		$directory = FCPATH . 'assets/uploads';
-		if ( ! is_dir($directory) && ! mkdir($directory, DIR_WRITE_MODE, TRUE) && ! is_dir($directory)) {
-			throw new RuntimeException('Folder logo tidak dapat dibuat.');
-		}
-		$this->load->library('upload', array('upload_path' => $directory, 'allowed_types' => 'jpg|jpeg|png|webp', 'max_size' => 2048, 'encrypt_name' => TRUE, 'detect_mime' => TRUE), 'logo_upload');
-		if ( ! $this->logo_upload->do_upload('logo')) throw new RuntimeException(strip_tags($this->logo_upload->display_errors('', '')));
-		return 'assets/uploads/' . $this->logo_upload->data('file_name');
+		$this->load->library('private_documents');
+		$file = $this->private_documents->upload('logo', 'logos', 'jpg|jpeg|png|webp', 2048);
+		if (isset($file['error'])) throw new RuntimeException($file['error']);
+		return 'logo-konferensi/' . basename($file['path']);
 	}
 }

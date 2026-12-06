@@ -4,13 +4,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Private_documents
 {
 	private $directory;
+	private $legacy_directory;
 
 	public function __construct()
 	{
-		$this->directory = rtrim(getenv('KONFERNU_PRIVATE_STORAGE') ?: dirname(rtrim(FCPATH, '/')) . '/konfernu-private-storage', '/');
+		$override = getenv('KONFERNU_PRIVATE_STORAGE');
+		$this->directory = rtrim($override ?: FCPATH . 'files', '/');
+		$this->legacy_directory = $override ? NULL : dirname(rtrim(FCPATH, '/')) . '/konfernu-private-storage';
 	}
 
-	public function upload($field, $folder)
+	public function upload($field, $folder, $allowed_types = 'pdf|jpg|jpeg|png', $max_size = 10240)
 	{
 		$target = $this->directory . '/' . trim($folder, '/');
 		if ( ! is_dir($target) && ! mkdir($target, DIR_WRITE_MODE, TRUE) && ! is_dir($target)) {
@@ -20,9 +23,9 @@ class Private_documents
 		$CI =& get_instance();
 		$config = array(
 			'upload_path' => $target,
-			'allowed_types' => 'pdf|jpg|jpeg|png',
-			'max_size' => 10240,
-			'encrypt_name' => TRUE,
+			'allowed_types' => $allowed_types,
+			'max_size' => $max_size,
+			'file_name' => bin2hex(random_bytes(16)),
 			'remove_spaces' => TRUE,
 			'detect_mime' => TRUE,
 			'mod_mime_check' => TRUE
@@ -41,12 +44,13 @@ class Private_documents
 
 	public function absolute_path($relative)
 	{
-		$path = $this->directory . '/' . ltrim($relative, '/');
-		$root = realpath($this->directory);
-		$resolved = realpath($path);
-		if ( ! $root || ! $resolved || strpos($resolved, $root . DIRECTORY_SEPARATOR) !== 0) {
-			return FALSE;
+		foreach (array_filter(array($this->directory, $this->legacy_directory)) as $directory) {
+			$root = realpath($directory);
+			$resolved = $root ? realpath($root . '/' . ltrim($relative, '/')) : FALSE;
+			if ($resolved && strpos($resolved, $root . DIRECTORY_SEPARATOR) === 0 && is_file($resolved)) {
+				return $resolved;
+			}
 		}
-		return $resolved;
+		return FALSE;
 	}
 }

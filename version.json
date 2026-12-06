@@ -1,7 +1,7 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "min_php": "7.4",
   "notes": [
-    "Kanvas editor ID Card mendukung zoom dengan Ctrl + scroll ke arah kursor."
+    "Unggahan disimpan di folder files dengan nama acak. File lama tetap dapat dibaca dan unggahan dilindungi saat update."
   ]
 }
