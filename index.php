@@ -312,6 +312,8 @@ switch (ENVIRONMENT)
  *
  * And away we go...
  */
+define('KONFERNU_APP_NAME', 'KONFERCAB PCNU TRENGGALEK');
+
 $maintenance_storage = getenv('KONFERNU_PRIVATE_STORAGE') ?: dirname(rtrim(FCPATH, '/')) . '/konfernu-private-storage';
 $maintenance_file = rtrim($maintenance_storage, '/') . '/maintenance';
 $request_path = parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
@@ -320,7 +322,7 @@ if (is_file($maintenance_file) && ! $is_update_progress) {
 	header('HTTP/1.1 503 Service Unavailable', TRUE, 503);
 	header('Retry-After: 60');
 	header('Content-Type: text/html; charset=UTF-8');
-	echo '<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pemeliharaan Konfernu</title><body style="font:16px system-ui,sans-serif;background:#f5f7f3;color:#17211b;display:grid;min-height:100vh;place-items:center;margin:0"><main style="max-width:32rem;padding:2rem;text-align:center"><h1>Konfernu sedang diperbarui</h1><p>Silakan muat ulang halaman beberapa saat lagi.</p></main></body></html>';
+	echo '<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pemeliharaan ' . KONFERNU_APP_NAME . '</title><body style="font:16px system-ui,sans-serif;background:#f5f7f3;color:#17211b;display:grid;min-height:100vh;place-items:center;margin:0"><main style="max-width:32rem;padding:2rem;text-align:center"><h1>' . KONFERNU_APP_NAME . ' sedang diperbarui</h1><p>Silakan muat ulang halaman beberapa saat lagi.</p></main></body></html>';
 	exit;
 }
 require_once BASEPATH.'core/CodeIgniter.php';

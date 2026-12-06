@@ -1,7 +1,7 @@
 {
-  "version": "1.15.4",
+  "version": "1.15.5",
   "min_php": "7.4",
   "notes": [
-    "Tailwind dan CSS kustom digabung ke app.min.css sehingga seluruh layout memuat satu stylesheet aplikasi."
+    "Nama tampilan aplikasi diperbarui menjadi KONFERCAB PCNU TRENGGALEK."
   ]
 }

@@ -83,7 +83,7 @@ class Installer extends CI_Controller
 			if ( ! $this->db->conn_id) throw new Installer_exception('Gagal terhubung ke database. Periksa host, port, nama database, dan akun.');
 			$tables = $this->db->list_tables();
 			if ($tables === FALSE) throw new Installer_exception('Daftar tabel tidak dapat dibaca. Periksa hak akses akun database.');
-			if ($tables !== array()) throw new Installer_exception('Gunakan database kosong khusus Konfernu.');
+			if ($tables !== array()) throw new Installer_exception('Gunakan database kosong khusus aplikasi ini.');
 			$this->load->library('migration');
 			if ($this->migration->latest() === FALSE) {
 				throw new Installer_exception('Migrasi gagal. Periksa izin database dan gunakan database kosong untuk percobaan berikutnya.');

@@ -10,6 +10,6 @@ class Display extends MY_Controller
 		$this->load->model('Settings_model');
 		$station = $this->Attendance_model->station();
 		$duration = (int) $this->Settings_model->get('display_duration', '5');
-		$this->render('display/index', array('title' => 'Display Konfernu', 'station' => $station, 'duration_ms' => max(2, min(20, $duration)) * 1000), 'display');
+		$this->render('display/index', array('title' => 'Display TV', 'station' => $station, 'duration_ms' => max(2, min(20, $duration)) * 1000), 'display');
 	}
 }

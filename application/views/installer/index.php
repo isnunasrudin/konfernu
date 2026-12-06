@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex, nofollow">
-	<title>Instalasi Konfernu</title>
+	<title>Instalasi <?= KONFERNU_APP_NAME ?></title>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 	<?php $this->load->view('layouts/styles'); ?>
 </head>
@@ -12,7 +12,7 @@
 	<main class="mx-auto max-w-3xl px-4 py-10 sm:py-16">
 		<header class="mb-8 flex items-center gap-4">
 			<img class="app-brand-logo" src="<?= base_url('assets/logo-ui.png') ?>" alt="" width="44" height="44">
-			<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Instalasi Konfernu</h1>
+			<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Instalasi <?= KONFERNU_APP_NAME ?></h1>
 		</header>
 		<?php if ($error): ?>
 			<p class="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($error) ?></p>
@@ -21,7 +21,7 @@
 			<section class="rounded-2xl border border-[var(--line)] bg-white p-6">
 				<h2 class="text-lg font-bold">Instalasi berhasil</h2>
 				<p class="mt-2 text-sm text-[var(--muted)]">Skema database dan akun admin sudah dibuat.</p>
-				<a class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" href="<?= site_url('login') ?>">Masuk ke Konfernu</a>
+				<a class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" href="<?= site_url('login') ?>">Masuk ke <?= KONFERNU_APP_NAME ?></a>
 			</section>
 		<?php else: ?>
 			<form class="grid gap-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8" method="post" action="<?= base_url('install.php') ?>">
@@ -50,7 +50,7 @@
 						<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" type="password" id="admin_password" name="admin_password" autocomplete="new-password" minlength="12" required>
 					</label>
 				</fieldset>
-				<button class="min-h-11 justify-self-end rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white" type="submit">Pasang Konfernu</button>
+				<button class="min-h-11 justify-self-end rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white" type="submit">Pasang <?= KONFERNU_APP_NAME ?></button>
 			</form>
 		<?php endif; ?>
 	</main>

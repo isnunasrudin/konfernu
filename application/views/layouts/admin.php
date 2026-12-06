@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title><?= html_escape(isset($title) ? $title : 'Konfernu') ?> · Konfernu</title>
+	<title><?= html_escape(isset($title) ? $title : KONFERNU_APP_NAME) ?> · <?= KONFERNU_APP_NAME ?></title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
 			<div class="mb-4 flex shrink-0 items-center justify-between gap-2 md:mb-6">
 				<a class="flex min-w-0 items-center gap-3 px-2 py-1" href="<?= site_url('admin') ?>">
 					<img class="app-brand-logo" src="<?= base_url('assets/logo-ui.png') ?>" width="44" height="44" alt="">
-					<span><strong class="block text-sm tracking-tight">Konfernu</strong><small class="mt-0.5 block text-[11px] text-[var(--muted)]">Presensi konferensi</small></span>
+					<span><strong class="block text-sm leading-tight tracking-tight"><?= KONFERNU_APP_NAME ?></strong></span>
 				</a>
 				<button id="admin-menu-close" class="inline-grid size-11 shrink-0 place-items-center rounded-lg border border-white/25 md:hidden" type="button" aria-label="Tutup navigasi">
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -81,7 +81,7 @@
 					<button id="admin-menu-open" class="inline-grid size-11 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-white text-[var(--ink)] md:hidden" type="button" aria-label="Buka navigasi" aria-controls="admin-sidebar" aria-expanded="false">
 						<i class="fa-solid fa-bars" aria-hidden="true"></i>
 					</button>
-					<div class="min-w-0"><div class="truncate text-[11px] text-[var(--muted)]"><?= html_escape($conference_name) ?></div><h1 class="mt-0.5 text-base font-bold tracking-tight"><?= html_escape(isset($title) ? $title : 'Konfernu') ?></h1></div>
+					<div class="min-w-0"><div class="truncate text-[11px] text-[var(--muted)]"><?= html_escape($conference_name) ?></div><h1 class="mt-0.5 text-base font-bold tracking-tight"><?= html_escape(isset($title) ? $title : KONFERNU_APP_NAME) ?></h1></div>
 				</div>
 				<div class="hidden shrink-0 items-center gap-3 md:flex">
 					<span class="grid size-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-sm font-bold text-[var(--brand)]" aria-hidden="true"><?= html_escape(strtoupper(substr($current_user['name'], 0, 1))) ?></span>

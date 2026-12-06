@@ -38,7 +38,7 @@ class MY_Controller extends CI_Controller
 	{
 		$this->load->model('Settings_model');
 		$data['current_user'] = $this->current_user;
-		$data['conference_name'] = $this->Settings_model->get('conference_name', 'Konferensi Cabang PCNU Trenggalek');
+		$data['conference_name'] = $this->Settings_model->get('conference_name', KONFERNU_APP_NAME);
 		$data['conference_logo'] = $this->Settings_model->get('conference_logo');
 		$data['content_view'] = $view;
 		$data['view_data'] = $data;

@@ -21,7 +21,7 @@
 	<div class="display-stage">
 		<div class="display-halo" aria-hidden="true"><span></span><span></span><span></span></div>
 		<div id="display-idle" class="display-message" aria-live="polite">
-			<p class="display-kicker"><span></span>Konferensi Cabang PCNU Trenggalek<span></span></p>
+			<p class="display-kicker"><span></span><?= KONFERNU_APP_NAME ?><span></span></p>
 			<h1 class="display-title"><span>Selamat</span> <span class="display-title-accent">datang</span></h1>
 			<p class="display-subtitle">Selamat bermusyawarah dan mengikuti rangkaian konferensi.</p>
 			<div class="display-welcome-note"><i class="fa-solid fa-leaf" aria-hidden="true"></i><span>Khidmah · Musyawarah · Kebersamaan</span></div>

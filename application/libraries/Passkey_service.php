@@ -36,7 +36,7 @@ class Passkey_service
 	public function verifier()
 	{
 		require_once APPPATH . 'third_party/webauthn/src/WebAuthn.php';
-		return new \lbuchs\WebAuthn\WebAuthn('Konfernu', $this->host, array('none'), TRUE);
+		return new \lbuchs\WebAuthn\WebAuthn(KONFERNU_APP_NAME, $this->host, array('none'), TRUE);
 	}
 
 	public function user_handle($id)

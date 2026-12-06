@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#062626">
-	<title><?= html_escape($title) ?> · Konfernu</title>
+	<title><?= html_escape($title) ?> · <?= KONFERNU_APP_NAME ?></title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -15,9 +15,9 @@
 		<main class="app-entry-stage grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_at_50%_0%,var(--brand-soft)_0%,var(--surface)_48%,var(--page)_100%)] px-5 py-10">
 			<section class="app-entry-card w-full max-w-md" aria-labelledby="login-title">
 				<div class="mb-8 text-center">
-					<a class="mx-auto mb-7 inline-flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_8px_28px_rgba(0,72,75,.06)]" href="<?= site_url('login') ?>" aria-label="Konfernu PCNU Trenggalek">
+					<a class="mx-auto mb-7 inline-flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_8px_28px_rgba(0,72,75,.06)]" href="<?= site_url('login') ?>" aria-label="<?= KONFERNU_APP_NAME ?>">
 						<img class="app-brand-logo" src="<?= base_url('assets/logo-ui.png') ?>" width="44" height="44" alt="">
-						<span class="text-left"><strong class="block text-sm tracking-tight">Konfernu</strong><small class="mt-0.5 block text-[11px] text-[var(--muted)]"><?= html_escape($conference_name) ?></small></span>
+						<span class="text-left"><strong class="block text-sm leading-tight tracking-tight"><?= KONFERNU_APP_NAME ?></strong><small class="mt-0.5 block text-[11px] text-[var(--muted)]"><?= html_escape($conference_name === KONFERNU_APP_NAME ? 'Sistem presensi konferensi' : $conference_name) ?></small></span>
 					</a>
 					<p class="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[var(--brand)]">AREA PANITIA</p>
 				<h2 class="text-3xl font-semibold tracking-[-.055em] sm:text-4xl" id="login-title">Selamat datang kembali</h2>
@@ -33,7 +33,7 @@
 				<?php $this->load->view('auth/passkey_login'); ?>
 				</div>
 				<p class="mt-5 flex justify-center items-center gap-2 text-xs text-[#758178]"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Akses khusus panitia konferensi</p>
-				<footer class="mt-9 text-center text-[11px] text-[#859087]">© <?= date('Y') ?> PCNU Trenggalek <span>·</span> Sistem Presensi Konfernu</footer>
+				<footer class="mt-9 text-center text-[11px] text-[#859087]">© <?= date('Y') ?> PCNU Trenggalek <span>·</span> Sistem presensi konferensi</footer>
 			</section>
 	</main>
 </body>
