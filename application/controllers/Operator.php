@@ -21,7 +21,7 @@ class Operator extends MY_Controller
 			if ((int) $event['id'] === $event_id) $selected = $event;
 		}
 		$this->render('operator/index', array(
-			'title' => 'Monitor 1',
+			'title' => 'SIRKULASI',
 			'events' => $events,
 			'event' => $selected,
 			'station' => $station

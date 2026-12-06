@@ -234,3 +234,13 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 .update-step[data-state="rolling_back"] .update-step-marker { background: var(--stage-gold); color: var(--forest); }
 .update-step[data-state="complete"] .update-step-marker { background: var(--brand-soft); color: var(--brand); }
 .update-step[data-state="error"] { background: #fff1ef; color: var(--danger); }
+
+.app-sidebar nav .nav-circulation {
+	background: var(--leaf);
+	color: var(--forest);
+	font-weight: 800;
+	letter-spacing: .07em;
+}
+.app-sidebar nav .nav-circulation i { color: var(--forest); }
+.app-sidebar nav .nav-circulation:hover,
+.app-sidebar nav .nav-circulation[aria-current="page"] { background: var(--brand-soft); }

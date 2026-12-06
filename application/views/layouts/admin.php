@@ -24,7 +24,8 @@
 			if ($controller === 'surat_sk') $controller = 'delegasi';
 			$navigation = array(
 				'Umum' => array(
-					array('admin', 'fa-grip', 'Ringkasan')
+					array('admin', 'fa-grip', 'Ringkasan'),
+					array('operator', 'fa-id-card', 'SIRKULASI')
 				),
 				'Data konferensi' => array(
 					array('partisipan', 'fa-users', 'Partisipan'),
@@ -34,8 +35,6 @@
 				),
 				'Presensi' => array(
 					array('kegiatan', 'fa-calendar-check', 'Kegiatan'),
-					array('operator', 'fa-address-card', 'Monitor 1'),
-					array('display', 'fa-display', 'Display TV'),
 					array('rekap', 'fa-chart-column', 'Rekap')
 				),
 				'Sistem' => array(
@@ -50,11 +49,12 @@
 				<?php foreach ($navigation as $label => $items): ?>
 					<div class="shrink-0 md:min-w-0" role="group" aria-label="<?= html_escape($label) ?>">
 						<p class="mb-1 px-3 text-[10px] font-bold uppercase tracking-[.14em] opacity-75" aria-hidden="true"><?= html_escape($label) ?></p>
-						<div class="flex gap-1 md:flex-col">
+						<div class="flex gap-1 <?= $label === 'Umum' ? 'flex-col' : 'md:flex-col' ?>">
 							<?php foreach ($items as list($route, $icon, $text)): ?>
-								<a class="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition md:whitespace-normal" <?= $controller === $route ? 'aria-current="page"' : '' ?> href="<?= site_url($route) ?>">
+								<a class="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition md:whitespace-normal <?= $route === 'operator' ? 'nav-circulation' : '' ?>" <?= $controller === $route ? 'aria-current="page"' : '' ?> href="<?= site_url($route) ?>">
 									<i class="fa-solid <?= html_escape($icon) ?>" aria-hidden="true"></i>
 									<span><?= html_escape($text) ?></span>
+									<?php if ($route === 'operator'): ?><i class="fa-solid fa-arrow-right ml-auto" aria-hidden="true"></i><?php endif; ?>
 								</a>
 							<?php endforeach; ?>
 						</div>

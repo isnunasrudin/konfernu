@@ -9,8 +9,7 @@
 	<aside class="flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-white p-6">
 		<div><p class="text-[10px] font-bold uppercase tracking-[.12em] text-[#79857c]">Akses cepat</p><h2 class="mb-1 mt-2 text-lg font-bold tracking-tight">Lanjutkan pekerjaan</h2><p class="text-xs text-[var(--muted)]">Masuk ke layar yang dibutuhkan panitia.</p></div>
 		<nav class="mt-6 grid" aria-label="Akses cepat">
-			<a class="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--surface-muted)] text-xs font-bold text-[var(--ink)] transition hover:text-[var(--brand)] last:border-0" href="<?= site_url('operator') ?>"><span class="flex items-center gap-3"><i class="fa-solid fa-address-card" aria-hidden="true"></i>Monitor 1</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-			<a class="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--surface-muted)] text-xs font-bold text-[var(--ink)] transition hover:text-[var(--brand)] last:border-0" href="<?= site_url('display') ?>"><span class="flex items-center gap-3"><i class="fa-solid fa-display" aria-hidden="true"></i>Display TV</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+			<a class="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--surface-muted)] text-xs font-bold text-[var(--ink)] transition hover:text-[var(--brand)] last:border-0" href="<?= site_url('operator') ?>"><span class="flex items-center gap-3"><i class="fa-solid fa-address-card" aria-hidden="true"></i>SIRKULASI</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
 		</nav>
 	</aside>
 </div>

@@ -17,7 +17,7 @@
 			</div>
 		</div>
 	<?php else: ?>
-		<div class="rounded-2xl border border-[var(--line)] bg-white p-10 text-center"><span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[var(--brand-soft)] text-xl text-[var(--brand)]"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i></span><h2 class="font-semibold">Belum ada kegiatan</h2><p class="mx-auto mt-2 max-w-sm text-sm text-[var(--muted)]">Admin perlu membuat kegiatan sebelum Monitor 1 dapat mencatat presensi.</p></div>
+		<div class="rounded-2xl border border-[var(--line)] bg-white p-10 text-center"><span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[var(--brand-soft)] text-xl text-[var(--brand)]"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i></span><h2 class="font-semibold">Belum ada kegiatan</h2><p class="mx-auto mt-2 max-w-sm text-sm text-[var(--muted)]">Admin perlu membuat kegiatan sebelum presensi bisa dicatat.</p></div>
 	<?php endif; ?>
 </section>
 <?php if ($event): ?>
