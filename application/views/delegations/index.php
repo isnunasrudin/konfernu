@@ -48,7 +48,7 @@
 						<td class="px-5 py-3">
 							<div class="flex justify-end gap-2 whitespace-nowrap">
 								<a class="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-3 text-xs font-bold text-[var(--brand)] hover:bg-[var(--page)]" href="<?= site_url('delegasi/edit/' . $id) ?>">Kelola delegasi</a>
-								<a class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--brand-soft)] px-3 text-xs font-bold text-[var(--brand)]" href="<?= site_url('delegasi/tambah_peserta/' . $id) ?>"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Tambah peserta batch</a>
+								<a class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--brand-soft)] px-3 text-xs font-bold text-[var(--brand)]" href="<?= site_url('delegasi/peserta/' . $id) ?>"><i class="fa-solid fa-users" aria-hidden="true"></i> Kelola peserta</a>
 							</div>
 						</td>
 					</tr>

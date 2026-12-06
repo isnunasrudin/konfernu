@@ -42,9 +42,16 @@ class Delegasi extends MY_Controller
 
 	public function tambah_peserta($id)
 	{
+		if ($this->input->method() === 'post') return $this->peserta($id);
+		redirect('delegasi/peserta/' . (int) $id);
+	}
+
+	public function peserta($id)
+	{
 		$delegation = $this->Delegation_model->find((int) $id);
 		if ( ! $delegation) show_404();
 
+		$this->load->model('Participant_model');
 		$groups = $this->db->order_by('is_system', 'DESC')->order_by('name')
 			->get_where('groups', array('kind' => 'participant', 'is_system' => 1, 'is_active' => 1))->result_array();
 		$groups_by_id = array_column($groups, NULL, 'id');
@@ -77,17 +84,17 @@ class Delegasi extends MY_Controller
 			}
 
 			if ( ! $errors) {
-				$this->load->model('Participant_model');
 				if ($this->Participant_model->add_delegation_batch((int) $id, $group_id, $rows)) {
 					$this->session->set_flashdata('success', count($rows) . ' peserta berhasil ditambahkan ke delegasi ' . $delegation['name'] . '.');
-					redirect('delegasi');
+					redirect('delegasi/peserta/' . (int) $id);
 				}
 				$errors[] = 'Daftar peserta tidak dapat disimpan. Silakan coba lagi.';
 			}
 		}
 
 		$this->render('delegations/participant_batch', array(
-			'title' => 'Tambah peserta batch',
+			'title' => 'Kelola peserta delegasi',
+			'participants' => $this->Participant_model->for_delegation((int) $id),
 			'delegation' => $delegation,
 			'sk' => $this->Delegation_model->current_sk((int) $id),
 			'groups' => $groups,

@@ -1,7 +1,7 @@
 {
-  "version": "1.22.0",
+  "version": "1.23.0",
   "min_php": "7.4",
   "notes": [
-    "Formulir tambah peserta delegasi menyediakan empat pilihan jabatan."
+    "Admin dapat melihat, menambah, mengubah, dan mengarsipkan peserta dari halaman Kelola peserta di setiap delegasi."
   ]
 }

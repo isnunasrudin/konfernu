@@ -29,6 +29,13 @@ class Participant_model extends CI_Model
 		return $this->db->order_by('participants.name', 'ASC')->get()->result_array();
 	}
 
+	public function for_delegation($id)
+	{
+		return $this->db->select('id, name, title, is_active')->order_by('name')->order_by('id')
+			->get_where('participants', array('delegation_id' => $id, 'kind' => 'participant', 'deleted_at' => NULL))
+			->result_array();
+	}
+
 	public function find($id)
 	{
 		return $this->db->get_where('participants', array('id' => (int) $id, 'deleted_at' => NULL))->row_array();

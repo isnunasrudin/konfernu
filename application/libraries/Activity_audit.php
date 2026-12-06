@@ -67,7 +67,7 @@ class Activity_audit
 		if ($target === NULL && in_array($route, array(
 			'partisipan/edit', 'partisipan/status', 'partisipan/hapus', 'partisipan/pulihkan', 'partisipan/hapus_permanen',
 			'kartu/nfc', 'kartu/qr', 'kartu/cetak_qr', 'kartu/revoke', 'kartu/publik',
-			'delegasi/edit', 'delegasi/sk_file', 'delegasi/tambah_peserta', 'mandat/detail', 'mandat/file',
+			'delegasi/edit', 'delegasi/sk_file', 'delegasi/peserta', 'delegasi/tambah_peserta', 'mandat/detail', 'mandat/file',
 			'kegiatan/detail', 'kegiatan/status', 'kegiatan/hapus', 'kegiatan/pulihkan', 'kegiatan/hapus_permanen',
 			'id_card/index', 'id_card/cetak', 'akun/ubah', 'akun/status'
 		), TRUE)) {
@@ -161,6 +161,7 @@ class Activity_audit
 			'kartu/publik' => 'Kelola informasi publik atau NDEF',
 			'delegasi/index' => 'Tambah delegasi',
 			'delegasi/edit' => 'Ubah delegasi',
+			'delegasi/peserta' => 'Tambah peserta dari delegasi',
 			'delegasi/tambah_peserta' => 'Tambah peserta dari delegasi',
 			'mandat/create' => 'Unggah surat mandat',
 			'mandat/detail' => 'Verifikasi surat mandat',

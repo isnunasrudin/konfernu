@@ -1,9 +1,9 @@
 <section class="mx-auto max-w-3xl">
-	<a class="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand)]" href="<?= site_url('partisipan') ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Kembali ke partisipan</a>
+	<a class="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand)]" href="<?= site_url($return_path) ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><?= $return_path === 'partisipan' ? 'Kembali ke partisipan' : 'Kembali ke peserta delegasi' ?></a>
 	<div class="mb-6"><p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--brand)]">Data konferensi</p><h2 class="text-3xl font-semibold tracking-[-.06em]"><?= html_escape($title) ?></h2><p class="mt-2 text-sm text-[var(--muted)]">Lengkapi data sesuai klasifikasi.</p></div>
 	<?php if ($error): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($error) ?></p><?php endif; ?>
 	<?php if (validation_errors()): ?><div class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= validation_errors() ?></div><?php endif; ?>
-	<?= form_open_multipart(current_url(), array('id' => 'participant-form', 'class' => 'space-y-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8')) ?>
+	<?= form_open_multipart($form_url, array('id' => 'participant-form', 'class' => 'space-y-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-8')) ?>
 		<div>
 			<label class="mb-2 block text-sm font-bold" for="group-id">Klasifikasi</label>
 			<select class="min-h-12 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-sm" id="group-id" name="group_id" required>
@@ -43,7 +43,7 @@
 			</fieldset>
 		</div>
 		<label class="flex min-h-11 items-center gap-3 text-sm"><input class="size-4 accent-[var(--brand)]" type="checkbox" name="is_active" value="1" <?= set_checkbox('is_active', '1', (bool) $record['is_active']) ?>>Partisipan aktif</label>
-		<div class="flex flex-wrap justify-end gap-3 border-t border-[var(--line)] pt-5"><a class="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 text-sm font-bold" href="<?= site_url('partisipan') ?>">Batal</a><button class="min-h-11 rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit">Simpan partisipan</button></div>
+		<div class="flex flex-wrap justify-end gap-3 border-t border-[var(--line)] pt-5"><a class="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 text-sm font-bold" href="<?= site_url($return_path) ?>">Batal</a><button class="min-h-11 rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit">Simpan partisipan</button></div>
 	<?= form_close() ?>
 </section>
 <script>

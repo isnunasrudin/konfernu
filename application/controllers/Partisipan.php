@@ -189,6 +189,8 @@ class Partisipan extends MY_Controller
 			show_404();
 		}
 
+		$delegation_context = $this->delegation_context($record);
+		$return_path = $delegation_context ? 'delegasi/peserta/' . $delegation_context : 'partisipan';
 		$groups = $this->Participant_model->groups($record['group_id'] ? array($record['group_id']) : array());
 		$groups_by_id = array_column($groups, NULL, 'id');
 		$selected = $groups_by_id[(int) $this->input->post('group_id')] ?? NULL;
@@ -232,7 +234,7 @@ class Partisipan extends MY_Controller
 							$this->session->set_flashdata('success', $issues_qr
 								? 'Undangan berhasil ditambahkan dan QR sudah diterbitkan.'
 								: 'Data partisipan berhasil disimpan.');
-							redirect('partisipan');
+							redirect($return_path);
 						}
 						if ($photo && ($path = $this->private_documents->absolute_path($photo['path']))) unlink($path);
 						$error = 'Data partisipan tidak dapat disimpan. Periksa koneksi database dan coba lagi.';
@@ -243,6 +245,8 @@ class Partisipan extends MY_Controller
 
 		$this->render('participants/form', array(
 			'title' => $id ? 'Ubah partisipan' : 'Tambah partisipan',
+			'return_path' => $return_path,
+			'form_url' => current_url() . ($delegation_context ? '?dari_delegasi=' . $delegation_context : ''),
 			'record' => $record,
 			'groups' => $groups,
 			'delegations' => $this->Participant_model->delegations(),
@@ -344,9 +348,18 @@ class Partisipan extends MY_Controller
 	private function change_archive($id, $archived)
 	{
 		if ($this->input->method() !== 'post') show_404();
+		$delegation_context = $archived && $this->input->get('dari_delegasi')
+			? $this->delegation_context($this->Participant_model->find($id)) : 0;
 		$saved = $this->Participant_model->set_archived($id, $archived);
 		$success = $archived ? 'Partisipan dipindahkan ke arsip.' : 'Partisipan dipulihkan. Aktifkan kembali jika akan digunakan untuk presensi.';
 		$this->session->set_flashdata($saved ? 'success' : 'error', $saved ? $success : 'Perubahan tidak dapat disimpan. Periksa status arsip partisipan.');
+		if ($delegation_context) redirect('delegasi/peserta/' . $delegation_context);
 		redirect($archived ? 'partisipan' : 'partisipan?arsip=1');
+	}
+
+	private function delegation_context($participant)
+	{
+		$id = (int) ($participant['delegation_id'] ?? 0);
+		return $id > 0 && $id === (int) $this->input->get('dari_delegasi') ? $id : 0;
 	}
 }

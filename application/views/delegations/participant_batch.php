@@ -1,7 +1,46 @@
 <section>
 	<a class="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('delegasi') ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar delegasi</a>
-	<h2 class="text-3xl font-bold tracking-tight">Tambah peserta batch</h2>
+	<h2 class="text-3xl font-bold tracking-tight">Kelola peserta delegasi</h2>
 	<p class="mb-6 mt-2 text-sm text-[var(--muted)]">Delegasi <strong class="text-[var(--ink)]"><?= html_escape($delegation['name']) ?></strong></p>
+
+	<section class="mb-6 rounded-2xl border border-[var(--line)] bg-white" aria-labelledby="delegation-roster-title">
+		<div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+			<h3 class="font-semibold" id="delegation-roster-title">Daftar peserta (<?= count($participants) ?>)</h3>
+			<?php if ($groups): ?>
+				<a class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-4 text-sm font-bold text-[var(--brand)]" href="#tambah-peserta"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Tambah peserta</a>
+			<?php endif; ?>
+		</div>
+		<?php if ($participants): ?>
+			<?php $context = '?dari_delegasi=' . (int) $delegation['id']; ?>
+			<div class="overflow-x-auto">
+				<table class="w-full text-left text-sm" aria-labelledby="delegation-roster-title">
+					<thead class="bg-[var(--page)] text-[var(--muted)]">
+						<tr><th class="px-5 py-3" scope="col">Nama</th><th class="px-5 py-3" scope="col">Jabatan</th><th class="px-5 py-3" scope="col">Status</th><th class="px-5 py-3" scope="col">Aksi</th></tr>
+					</thead>
+					<tbody class="divide-y divide-[var(--line)]">
+						<?php foreach ($participants as $person): ?>
+							<?php $person_id = (int) $person['id']; ?>
+							<tr>
+								<th class="px-5 py-3 font-semibold" scope="row"><?= html_escape($person['name']) ?></th>
+								<td class="px-5 py-3"><?= html_escape($person['title'] ?: '—') ?></td>
+								<td class="px-5 py-3"><?= $person['is_active'] ? 'Aktif' : 'Nonaktif' ?></td>
+								<td class="px-5 py-3">
+									<div class="flex flex-wrap items-center gap-x-4">
+										<a class="inline-flex min-h-11 items-center font-semibold text-[var(--brand)]" href="<?= html_escape(site_url('partisipan/edit/' . $person_id) . $context) ?>">Ubah</a>
+										<?= form_open(site_url('partisipan/hapus/' . $person_id) . $context, array('onsubmit' => "return confirm('Pindahkan peserta ini ke arsip? Riwayat presensi tetap tersimpan.')")) ?>
+											<button class="min-h-11 font-semibold text-[var(--danger)]" type="submit">Arsipkan</button>
+										<?= form_close() ?>
+									</div>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+		<?php else: ?>
+			<p class="px-5 pb-5 text-sm text-[var(--muted)]">Belum ada peserta terdaftar di delegasi ini.</p>
+		<?php endif; ?>
+	</section>
 
 	<?php if ($errors): ?>
 		<div class="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-900" role="alert">
@@ -14,10 +53,11 @@
 		</div>
 	<?php endif; ?>
 
-	<div class="grid items-start gap-5 xl:grid-cols-2">
+	<div class="grid scroll-mt-24 items-start gap-5 xl:grid-cols-2" id="tambah-peserta">
 		<div class="min-w-0">
 			<?php if ($groups): ?>
-				<?= form_open(current_url(), array('class' => 'grid gap-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-7')) ?>
+				<?= form_open('delegasi/peserta/' . (int) $delegation['id'], array('class' => 'grid gap-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-7')) ?>
+					<h3 class="font-semibold">Tambah peserta</h3>
 					<div>
 						<label class="mb-2 block text-sm font-semibold" for="batch-group">Klasifikasi</label>
 						<select class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3 text-sm" id="batch-group" name="group_id" required>
