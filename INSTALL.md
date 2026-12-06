@@ -6,3 +6,7 @@
 4. Setelah berhasil, masuk melalui `/login`.
 
 Installer menjalankan migrasi bawaan dan menyimpan koneksi serta kunci aplikasi di `application/config/installation.php`. Simpan salinan konfigurasi ini bersama cadangan privat. Pastikan server web melarang akses langsung ke direktori `application/` dan menjalankan berkas PHP melalui interpreter. Installer menutup akses setelah konfigurasi terbentuk. Instalasi yang gagal setelah migrasi mulai dapat meninggalkan tabel karena MySQL dan MariaDB melakukan commit otomatis untuk perubahan skema. Gunakan database kosong baru untuk mencoba lagi.
+
+## Penghapusan berkas saat pembaruan
+
+Updater mencatat daftar dan hash berkas setelah pemasangan berhasil. Pada pemasangan berikutnya, file yang tercatat dapat dihapus bila hilang dari paket baru, isinya masih sama dengan yang dipasang updater, dan Git memastikan file tidak diabaikan oleh aturan `.gitignore` instalasi maupun paket baru. Jika pemeriksaan Git tidak dapat dijalankan, pemasangan tetap berlanjut tanpa penghapusan berkas lama.

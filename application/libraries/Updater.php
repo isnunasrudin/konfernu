@@ -134,7 +134,11 @@ class Updater
 			if (isset($package_version['min_php']) && version_compare(PHP_VERSION, $package_version['min_php'], '<')) throw new RuntimeException('Paket memerlukan PHP ' . $package_version['min_php'] . ' atau lebih baru.');
 			$this->set_progress('running', 'Memasang berkas aplikasi…', 65);
 			$code_changed = TRUE;
-			$installed = $this->install_files($package_root);
+			$obsolete = $this->obsolete_files($package_root, $run_dir);
+			$this->install_files($package_root, $installed);
+			foreach ($obsolete as $relative) {
+				if ( ! unlink(FCPATH . $relative)) throw new RuntimeException('Berkas lama tidak dapat dihapus: ' . $relative);
+			}
 			$this->set_progress('running', 'Menjalankan migrasi database…', 78);
 			$migration_started = TRUE;
 			$this->CI->load->library('migration');
@@ -142,6 +146,7 @@ class Updater
 			$this->set_progress('running', 'Memeriksa aplikasi…', 92);
 			if ( ! $this->local_version() || ! $this->CI->db->simple_query('SELECT 1')) throw new RuntimeException('Pemeriksaan aplikasi setelah pembaruan gagal.');
 			$this->CI->db->where('id', $log_id)->update('update_runs', array('status' => 'success', 'finished_at' => gmdate('Y-m-d H:i:s'), 'message' => 'Pembaruan berhasil.'));
+			$this->save_file_manifest($installed, $run_dir);
 			@unlink($this->maintenance_path());
 			$this->set_progress('success', 'Pembaruan berhasil dipasang.', 100);
 			$this->cleanup_backups();
@@ -254,9 +259,8 @@ class Updater
 		return $target;
 	}
 
-	private function install_files($package_root)
+	private function install_files($package_root, &$installed)
 	{
-		$installed = array();
 		$root = rtrim($package_root, '/') . '/';
 		$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($package_root, FilesystemIterator::SKIP_DOTS));
 		foreach ($iterator as $file) {
@@ -270,7 +274,75 @@ class Updater
 			if ( ! copy($file->getPathname(), $temp) || ! rename($temp, $target)) { @unlink($temp); throw new RuntimeException('Berkas aplikasi tidak dapat dipasang: ' . $relative); }
 			$installed[] = $relative;
 		}
-		return $installed;
+	}
+
+	private function obsolete_files($package_root, $run_dir)
+	{
+		$manifest = json_decode((string) @file_get_contents($this->storage . '/managed-files.json'), TRUE);
+		if ( ! is_array($manifest) || ! is_callable('proc_open')) return array();
+
+		$candidates = array();
+		foreach ($manifest as $relative => $hash) {
+			if ( ! is_string($relative) || ! is_string($hash) || $this->preserved_path($relative)) continue;
+			$target = FCPATH . $relative;
+			if (realpath($target) !== $target || ! is_file($target)) continue;
+			if (file_exists($package_root . '/' . $relative) || hash_file('sha256', $target) !== $hash) continue;
+			$candidates[] = $relative;
+		}
+		if ( ! $candidates) return array();
+
+		// Use Git's own matcher even when the deployed application is a ZIP checkout.
+		$git_dir = $run_dir . '/ignore-check.git';
+		if ($this->git_exit_code(array('git', 'init', '--bare', '--quiet', $git_dir), $run_dir) !== 0) return array();
+
+		$obsolete = array();
+		foreach ($candidates as $relative) {
+			$can_delete = TRUE;
+			foreach (array(FCPATH, $package_root) as $tree) {
+				$status = $this->git_exit_code(array(
+					'git', '--git-dir=' . $git_dir, '--work-tree=' . $tree,
+					'check-ignore', '--no-index', '--quiet', '--', $relative
+				), $tree);
+				// Exit 1 means the path is not ignored. Any other result protects it.
+				if ($status !== 1) {
+					$can_delete = FALSE;
+					break;
+				}
+			}
+			if ($can_delete) $obsolete[] = $relative;
+		}
+		return $obsolete;
+	}
+
+	private function git_exit_code($command, $directory)
+	{
+		$descriptors = array(
+			0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')
+		);
+		$environment = getenv();
+		foreach (array_keys($environment) as $key) {
+			if (strpos($key, 'GIT_') === 0) unset($environment[$key]);
+		}
+		$process = @proc_open($command, $descriptors, $pipes, $directory, $environment);
+		if ( ! is_resource($process)) return -1;
+		foreach ($pipes as $pipe) fclose($pipe);
+		return proc_close($process);
+	}
+
+	private function save_file_manifest($installed, $run_dir)
+	{
+		$manifest = array();
+		foreach ($installed as $relative) {
+			$hash = hash_file('sha256', FCPATH . $relative);
+			if ($hash === FALSE) throw new RuntimeException('Daftar berkas pemasangan tidak dapat dibuat.');
+			$manifest[$relative] = $hash;
+		}
+		$temp = $run_dir . '/managed-files.json';
+		$json = json_encode($manifest, JSON_INVALID_UTF8_SUBSTITUTE);
+		if ($json === FALSE || file_put_contents($temp, $json) !== strlen($json) ||
+			! rename($temp, $this->storage . '/managed-files.json')) {
+			throw new RuntimeException('Daftar berkas pemasangan tidak dapat disimpan.');
+		}
 	}
 
 	private function restore_code($backup_path, $installed, $original)
