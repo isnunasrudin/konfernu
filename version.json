@@ -1,7 +1,7 @@
 {
-  "version": "1.23.0",
+  "version": "1.23.1",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat melihat, menambah, mengubah, dan mengarsipkan peserta dari halaman Kelola peserta di setiap delegasi."
+    "Filter pencarian dan klasifikasi partisipan tersimpan selama tab browser masih terbuka."
   ]
 }

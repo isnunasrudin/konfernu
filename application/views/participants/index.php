@@ -5,8 +5,64 @@
 		<a href="<?= site_url('partisipan/create') ?>" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tambah partisipan</a>
 	</div><?php endif; ?>
 </section>
-<?php if ($this->session->flashdata('success')): ?><p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status"><?= html_escape($this->session->flashdata('success')) ?></p><?php endif; ?>
-<?php if ($message = $this->session->flashdata('error')): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($message) ?></p><?php endif; ?>
+<div id="participant-feedback" data-user-id="<?= (int) $current_user['id'] ?>" data-archived="<?= $archived ? '1' : '0' ?>">
+	<?php $success = $this->session->flashdata('success'); $error = $this->session->flashdata('error'); ?>
+	<p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status" <?= $success ? '' : 'hidden' ?>><?= html_escape($success ?? '') ?></p>
+	<p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert" <?= $error ? '' : 'hidden' ?>><?= html_escape($error ?? '') ?></p>
+</div>
+<script>
+(function () {
+	const feedback = document.getElementById('participant-feedback');
+	const url = new URL(window.location.href);
+	const key = 'participant-filters:' + url.pathname + ':' + feedback.dataset.userId + ':' + feedback.dataset.archived;
+	const feedbackKey = key + ':feedback';
+	const fields = ['q', 'group_id'];
+	const messages = Array.from(feedback.querySelectorAll('p'));
+
+	try {
+		if (url.searchParams.has('reset_filter')) {
+			sessionStorage.removeItem(key);
+			sessionStorage.removeItem(feedbackKey);
+			url.searchParams.delete('reset_filter');
+			window.history.replaceState(window.history.state, '', url);
+			return;
+		}
+
+		if (fields.some(function (field) { return url.searchParams.has(field); })) {
+			const filters = new URLSearchParams();
+			fields.forEach(function (field) {
+				const value = url.searchParams.get(field);
+				if (value) filters.set(field, value);
+			});
+			if (filters.toString()) sessionStorage.setItem(key, filters.toString());
+			else sessionStorage.removeItem(key);
+
+			const pending = sessionStorage.getItem(feedbackKey);
+			sessionStorage.removeItem(feedbackKey);
+			if (pending) {
+				JSON.parse(pending).forEach(function (message, index) {
+					if (message && messages[index].hidden) {
+						messages[index].textContent = message;
+						messages[index].hidden = false;
+					}
+				});
+			}
+			return;
+		}
+
+		const saved = sessionStorage.getItem(key);
+		if (!saved) return;
+		const currentMessages = messages.map(function (message) { return message.textContent; });
+		if (currentMessages.some(Boolean)) sessionStorage.setItem(feedbackKey, JSON.stringify(currentMessages));
+		new URLSearchParams(saved).forEach(function (value, field) {
+			if (fields.includes(field)) url.searchParams.set(field, value);
+		});
+		window.location.replace(url);
+	} catch (error) {
+		// Filtering through the URL remains available when browser storage is disabled.
+	}
+}());
+</script>
 <?php if ( ! $archived) $this->load->view('participants/import', array('groups' => $groups)); ?>
 <section class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
 	<nav class="flex flex-wrap gap-2 border-b border-[var(--line)] px-4 py-3" aria-label="Daftar partisipan">
@@ -25,7 +81,7 @@
 		</select>
 		<button class="min-h-11 rounded-lg bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit"><i class="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Cari</button>
 		<?php if ($search !== '' || $group_id): ?>
-			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?><?= $archived ? '?arsip=1' : '' ?>">Reset</a>
+			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?>?<?= $archived ? 'arsip=1&amp;' : '' ?>reset_filter=1">Reset</a>
 		<?php endif; ?>
 	</form>
 	<?php if ($search !== '' || $group_id): ?>
