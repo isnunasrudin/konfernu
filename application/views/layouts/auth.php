@@ -9,8 +9,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+	<?php $this->load->view('layouts/styles'); ?>
 </head>
 	<body class="app-auth min-h-dvh bg-[var(--surface)] text-[var(--ink)]">
 		<main class="app-entry-stage grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_at_50%_0%,var(--brand-soft)_0%,var(--surface)_48%,var(--page)_100%)] px-5 py-10">

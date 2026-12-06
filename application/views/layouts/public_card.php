@@ -8,9 +8,8 @@
 	<title><?= html_escape($conference_name) ?> · Informasi Kartu</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+	<?php $this->load->view('layouts/styles'); ?>
 </head>
 <body class="app-public grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_at_50%_0%,var(--brand-soft)_0%,var(--surface)_52%,var(--page)_100%)] p-5 text-[var(--ink)]">
 	<main class="app-public-card w-full max-w-lg rounded-3xl border border-[var(--line)] bg-white p-7 text-center shadow-[0_18px_55px_rgba(0,72,75,.06)] sm:p-10">

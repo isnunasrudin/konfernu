@@ -6,8 +6,7 @@
 	<meta name="robots" content="noindex, nofollow">
 	<title>Instalasi Konfernu</title>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+	<?php $this->load->view('layouts/styles'); ?>
 </head>
 <body class="app-auth min-h-dvh text-[var(--ink)]">
 	<main class="mx-auto max-w-3xl px-4 py-10 sm:py-16">

@@ -4,6 +4,7 @@
 /files/*
 !/files/.gitkeep
 /assets/uploads/
+/node_modules/
 
 application/cache/*
 !application/cache/index.html

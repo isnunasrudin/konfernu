@@ -8,8 +8,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+	<?php $this->load->view('layouts/styles'); ?>
 </head>
 <body class="app-operator min-h-dvh bg-[radial-gradient(ellipse_at_50%_0%,#fff_0,var(--page)_72%)] text-[var(--ink)]">
 	<header class="flex min-h-[4.5rem] items-center justify-between border-b border-[var(--line)] bg-white/80 px-4 sm:px-10">

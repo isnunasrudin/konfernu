@@ -1,0 +1,12 @@
+{
+  "name": "konfernu",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i assets/css/tailwind.input.css -o assets/css/app.min.css --minify",
+    "watch:css": "tailwindcss -i assets/css/tailwind.input.css -o assets/css/app.min.css --minify --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

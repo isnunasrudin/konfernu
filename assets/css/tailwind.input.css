@@ -1,0 +1,5 @@
+@import "tailwindcss" source(none);
+@import "./app.css";
+
+@source "../../application/views";
+@source "../js";
