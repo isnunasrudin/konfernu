@@ -48,6 +48,12 @@
 						<div class="participant-actions m-0 w-60 overflow-auto rounded-xl border border-[var(--line)] bg-white p-1.5 text-left text-sm text-[var(--ink)] shadow-[0_12px_30px_rgba(0,72,75,.15)]" id="<?= $actions_id ?>" popover>
 							<p class="px-3 pb-1 pt-2 text-xs font-semibold text-[var(--muted)]">Partisipan</p>
 							<a href="<?= site_url('partisipan/edit/' . $person['id']) ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah data</a>
+							<?php if ($person['is_active']): ?>
+								<?= form_open('id_card/cetak/' . (int) $person['group_id']) ?>
+									<input type="hidden" name="participant_id" value="<?= (int) $person['id'] ?>">
+									<button type="submit"><i class="fa-solid fa-id-badge" aria-hidden="true"></i> Buat ID Card</button>
+								<?= form_close() ?>
+							<?php endif; ?>
 							<?= form_open('partisipan/status/' . $person['id']) ?>
 								<button type="submit"><i class="fa-solid <?= $person['is_active'] ? 'fa-user-slash' : 'fa-user-check' ?>" aria-hidden="true"></i> <?= $person['is_active'] ? 'Nonaktifkan partisipan' : 'Aktifkan partisipan' ?></button>
 							<?= form_close() ?>

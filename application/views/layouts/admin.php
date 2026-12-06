@@ -9,7 +9,7 @@
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 	<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+	<link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/app.css') ?>">
 </head>
 <body class="app-admin bg-[var(--page)] text-[var(--ink)]">
 	<div class="grid min-h-dvh grid-cols-1 md:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -20,6 +20,7 @@
 			</a>
 			<?php
 			$controller = strtolower($this->router->fetch_class());
+			if ($controller === 'id_card') $controller = 'kelompok';
 			if ($controller === 'kartu') $controller = 'partisipan';
 			if ($controller === 'surat_sk') $controller = 'delegasi';
 			$navigation = array(

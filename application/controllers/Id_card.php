@@ -1,0 +1,248 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Id_card extends MY_Controller
+{
+	private $group;
+	private $fields = array(
+		'name' => array('label' => 'Nama', 'sample' => 'Muhammad Isnu Nasrudin', 'x' => 8, 'y' => 52, 'size' => 8, 'weight' => 700, 'enabled' => TRUE, 'max_chars' => NULL),
+		'title' => array('label' => 'Jabatan', 'sample' => 'Ketua', 'x' => 8, 'y' => 64, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
+		'delegation' => array('label' => 'Delegasi', 'sample' => 'MWC NU Trenggalek', 'x' => 8, 'y' => 72, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
+		'group' => array('label' => 'Klasifikasi', 'sample' => 'Peserta', 'x' => 8, 'y' => 82, 'size' => 4, 'weight' => 700, 'enabled' => FALSE)
+	);
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->require_role('admin');
+		$this->load->model('Settings_model');
+		$this->load->library('private_documents');
+	}
+
+	public function index($group_id = NULL)
+	{
+		if ($group_id === NULL) redirect('kelompok');
+		$this->select_group($group_id);
+		$template = $this->template();
+		$error = NULL;
+		if ($this->input->method() === 'post') {
+			$data = $this->posted_layout();
+			if (isset($data['error'])) {
+				$error = $data['error'];
+			} else {
+				$template['fields'] = $data['fields'];
+				$template['print_width'] = $data['print_width'];
+				try {
+					$this->save_template($template);
+					$this->session->set_flashdata('success', 'Template ID Card berhasil disimpan.');
+					redirect('id_card/index/' . $this->group['id']);
+				} catch (RuntimeException $exception) {
+					$error = $exception->getMessage();
+				}
+			}
+		}
+
+		$this->render('id_cards/index', array(
+			'title' => 'ID Card',
+			'template' => $template,
+			'group' => $this->group,
+			'delegations' => $this->group['kind'] === 'participant' ? $this->db->order_by('name')->get('delegations')->result_array() : array(),
+			'error' => $error
+		));
+	}
+
+	public function frame($group_id)
+	{
+		$this->select_group($group_id);
+		$template = $this->template();
+		$path = $this->frame_path($template);
+		$image = $path ? @getimagesize($path) : FALSE;
+		if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE)) show_404();
+		$this->output->set_content_type($image['mime'])
+			->set_header('Cache-Control: private, no-store')
+			->set_header('X-Content-Type-Options: nosniff')
+			->set_output(file_get_contents($path));
+	}
+
+	public function cetak($group_id)
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$this->select_group($group_id);
+		$template = $this->template();
+		if ( ! $this->frame_path($template)) {
+			$this->session->set_flashdata('error', 'Simpan bingkai ID Card terlebih dahulu.');
+			redirect('id_card/index/' . $this->group['id']);
+		}
+
+		$delegation_id = $this->filter_id('delegation_id', 'delegations');
+		$participant_id = $this->filter_id('participant_id', 'participants');
+		$this->db->select('participants.name, participants.title, participants.address, groups.name AS group_name, delegations.name AS delegation_name')
+			->from('participants')
+			->join('groups', 'groups.id = participants.group_id')
+			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
+			->where('participants.is_active', 1);
+		$this->db->where('participants.group_id', $this->group['id']);
+		if ($delegation_id) $this->db->where('participants.delegation_id', $delegation_id);
+		if ($participant_id) $this->db->where('participants.id', $participant_id);
+		$participants = $this->db->order_by('participants.name')->order_by('participants.id')->get()->result_array();
+		if ( ! $participants) {
+			$this->session->set_flashdata('error', 'Tidak ada partisipan aktif yang cocok dengan pilihan cetak.');
+			redirect('id_card/index/' . $this->group['id']);
+		}
+
+		foreach ($participants as &$participant) {
+			$participant['card_name'] = $this->shorten_name($participant['name'], (int) $template['fields']['name']['max_chars']);
+		}
+		unset($participant);
+
+		$this->render('id_cards/print', array(
+			'title' => 'Cetak ID Card',
+			'template' => $template,
+			'participants' => $participants,
+			'group' => $this->group
+		), 'print');
+	}
+
+	private function shorten_name($name, $limit)
+	{
+		if ($limit < 1 || mb_strlen($name, 'UTF-8') <= $limit) return $name;
+
+		$words = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
+		if ( ! $words) return '';
+		$shortened = implode(' ', $words);
+		if (mb_strlen($shortened, 'UTF-8') <= $limit) return $shortened;
+
+		for ($index = count($words) - 1; $index > 0; $index--) {
+			$words[$index] = mb_substr($words[$index], 0, 1, 'UTF-8') . '.';
+			$shortened = implode(' ', $words);
+			if (mb_strlen($shortened, 'UTF-8') <= $limit) return $shortened;
+		}
+		while (count($words) > 1) {
+			array_pop($words);
+			$shortened = implode(' ', $words);
+			if (mb_strlen($shortened, 'UTF-8') <= $limit) return $shortened;
+		}
+		return $limit === 1 ? mb_substr($words[0], 0, 1, 'UTF-8') : mb_substr($words[0], 0, $limit - 1, 'UTF-8') . '…';
+	}
+
+	private function select_group($id)
+	{
+		$this->group = $this->db->get_where('groups', array('id' => (int) $id))->row_array();
+		if ( ! $this->group) show_404();
+
+		if ($this->group['kind'] === 'guest') {
+			unset($this->fields['title'], $this->fields['delegation']);
+			$this->fields['address'] = array('label' => 'Alamat', 'sample' => 'Trenggalek, Jawa Timur',
+				'x' => 8, 'y' => 65, 'size' => 5, 'weight' => 500, 'enabled' => TRUE);
+		}
+		$this->fields['group']['sample'] = $this->group['name'];
+		foreach ($this->fields as &$field) {
+			$field['color'] = '#102c30';
+			$field['align'] = 'left';
+		}
+		unset($field);
+	}
+
+	private function template_key()
+	{
+		return 'id_card_template_group_' . (int) $this->group['id'];
+	}
+
+	private function template()
+	{
+		$stored = $this->Settings_model->get($this->template_key());
+		if ($stored === '' && $this->group['is_system'] && $this->group['kind'] === 'participant') {
+			$stored = $this->Settings_model->get('id_card_template');
+		}
+		$saved = json_decode($stored, TRUE);
+		$saved = is_array($saved) ? $saved : array();
+		$template = $saved + array('frame' => '', 'width' => 0, 'height' => 0, 'print_width' => 54);
+		$template['fields'] = $this->fields;
+		foreach ($this->fields as $key => $defaults) {
+			if (isset($saved['fields'][$key]) && is_array($saved['fields'][$key])) {
+				$template['fields'][$key] = array_replace($defaults, $saved['fields'][$key]);
+			}
+		}
+		return $template;
+	}
+
+	private function posted_layout()
+	{
+		$width = filter_var($this->input->post('print_width'), FILTER_VALIDATE_FLOAT);
+		$raw = $this->input->post('fields');
+		if ($width === FALSE || $width < 30 || $width > 200 || ! is_array($raw)) {
+			return array('error' => 'Lebar cetak harus antara 30 dan 200 mm.');
+		}
+		$fields = $this->fields;
+		foreach ($fields as $key => &$field) {
+			$input = is_array($raw[$key] ?? NULL) ? $raw[$key] : array();
+			foreach (array('x' => array(0, 95), 'y' => array(0, 95), 'size' => array(2, 20)) as $property => $range) {
+				$value = filter_var($input[$property] ?? NULL, FILTER_VALIDATE_FLOAT);
+				if ($value === FALSE || $value < $range[0] || $value > $range[1]) {
+					return array('error' => 'Periksa posisi dan ukuran teks untuk ' . $field['label'] . '.');
+				}
+				$field[$property] = round($value, 2);
+			}
+			if ( ! is_string($input['color'] ?? NULL) || ! preg_match('/^#[0-9a-f]{6}$/iD', $input['color'])) {
+				return array('error' => 'Pilih warna teks yang valid.');
+			}
+			$field['color'] = $input['color'];
+			$field['align'] = in_array($input['align'] ?? '', array('left', 'center', 'right'), TRUE) ? $input['align'] : 'left';
+			$field['weight'] = (int) ($input['weight'] ?? 500) === 700 ? 700 : 500;
+			$field['enabled'] = ($input['enabled'] ?? '') === '1';
+			if ($key === 'name' && ($input['max_chars'] ?? '') !== '') {
+				$limit = filter_var($input['max_chars'], FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => 190)));
+				if ($limit === FALSE) return array('error' => 'Batas karakter nama harus berupa angka bulat antara 1 dan 190.');
+				$field['max_chars'] = $limit;
+			}
+		}
+		return array('fields' => $fields, 'print_width' => round($width, 2));
+	}
+
+	private function save_template($template)
+	{
+		$previous = $this->frame_path($template);
+		$new_path = FALSE;
+		if (isset($_FILES['frame']) && $_FILES['frame']['error'] !== UPLOAD_ERR_NO_FILE) {
+			$upload = $_FILES['frame'];
+			$valid_upload = $upload['error'] === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name']);
+			$image = $valid_upload ? @getimagesize($upload['tmp_name']) : FALSE;
+			if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE) || max($image[0], $image[1]) > 8192) {
+				throw new RuntimeException('Gunakan bingkai PNG atau JPG dengan sisi maksimal 8.192 piksel.');
+			}
+			$file = $this->private_documents->upload('frame', 'id-card');
+			if (isset($file['error'])) throw new RuntimeException($file['error']);
+			$new_path = $this->private_documents->absolute_path($file['path']);
+			$template['frame'] = $file['path'];
+			$template['width'] = $image[0];
+			$template['height'] = $image[1];
+		} elseif ( ! $previous) {
+			throw new RuntimeException('Unggah gambar bingkai sebelum menyimpan template.');
+		}
+
+		$stored = $template;
+		foreach ($stored['fields'] as &$field) unset($field['sample'], $field['label']);
+		unset($field);
+		if ( ! $this->Settings_model->set($this->template_key(), json_encode($stored))) {
+			if ($new_path) @unlink($new_path);
+			throw new RuntimeException('Template ID Card tidak dapat disimpan.');
+		}
+		$legacy = json_decode($this->Settings_model->get('id_card_template', '{}'), TRUE);
+		$legacy_path = is_array($legacy) ? $this->frame_path($legacy + array('frame' => '')) : FALSE;
+		if ($new_path && $previous && $previous !== $legacy_path) @unlink($previous);
+	}
+
+	private function frame_path($template)
+	{
+		return $template['frame'] ? $this->private_documents->absolute_path($template['frame']) : FALSE;
+	}
+
+	private function filter_id($field, $table)
+	{
+		$value = $this->input->post($field);
+		if ($value === NULL || $value === '') return 0;
+		if ( ! is_string($value) || ! ctype_digit($value) || (int) $value < 1 ||
+			! $this->db->where('id', (int) $value)->count_all_results($table)) show_error('Pilihan cetak tidak valid.', 400);
+		return (int) $value;
+	}
+}

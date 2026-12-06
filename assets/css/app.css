@@ -244,3 +244,125 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 .app-sidebar nav .nav-circulation i { color: var(--forest); }
 .app-sidebar nav .nav-circulation:hover,
 .app-sidebar nav .nav-circulation[aria-current="page"] { background: var(--brand-soft); }
+
+.id-card-canvas {
+	position: relative;
+	container-type: inline-size;
+	overflow: hidden;
+	background: white;
+}
+.id-card-frame {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.id-card-layer {
+	position: absolute;
+	left: var(--card-x);
+	top: var(--card-y);
+	max-width: calc(100% - var(--card-x));
+	margin: 0;
+	color: var(--card-color);
+	font-family: Inter, "Segoe UI", sans-serif;
+	font-size: var(--card-size);
+	font-weight: var(--card-weight);
+	line-height: 1.15;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.id-card-layer[hidden], .id-card-canvas[hidden] { display: none; }
+.id-card-layer[data-card-align="center"] {
+	max-width: max(5%, min(calc(var(--card-x) * 2), calc((100% - var(--card-x)) * 2)));
+	transform: translateX(-50%);
+	text-align: center;
+}
+.id-card-layer[data-card-align="right"] {
+	max-width: max(5%, var(--card-x));
+	transform: translateX(-100%);
+	text-align: right;
+}
+.id-card-workspace {
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	place-items: center;
+	height: clamp(24rem, 65vh, 46rem);
+	overflow: clip;
+	border-radius: .75rem;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.id-card-workspace[hidden], #id-card-tools[hidden] { display: none; }
+.id-card-workspace[data-panning] { cursor: grabbing; }
+.id-card-workspace[data-pan-mode] .id-card-drag-label { pointer-events: none; }
+.id-card-tool {
+	min-height: 44px;
+	min-width: 44px;
+	padding: 0 .625rem;
+	border: 1px solid var(--line);
+	border-radius: .625rem;
+	font-weight: 600;
+}
+.id-card-tool[aria-pressed="true"] { background: var(--brand); color: white; }
+.id-card-tool:disabled { opacity: .45; }
+#id-card-canvas {
+	width: min(100% - 3rem, 24rem);
+	overflow: visible;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.id-card-resize {
+	--handle-gap: calc(12px * var(--handle-scale, 1));
+	position: absolute;
+	display: grid;
+	place-items: center;
+	left: var(--handle-x);
+	top: var(--handle-y);
+	width: 16px;
+	height: 16px;
+	transform: translate(-50%, -50%) scale(var(--handle-scale, 1));
+	border: 2px solid white;
+	border-radius: 3px;
+	background: var(--brand);
+	color: white;
+	font: 700 10px/1 Inter, sans-serif;
+	box-shadow: 0 0 0 1px var(--brand);
+	visibility: hidden;
+}
+.id-card-resize-nw { --handle-x: calc(-1 * var(--handle-gap)); --handle-y: calc(-1 * var(--handle-gap)); cursor: nwse-resize; }
+.id-card-resize-n { --handle-x: 50%; --handle-y: calc(-1 * var(--handle-gap)); cursor: ns-resize; }
+.id-card-resize-ne { --handle-x: calc(100% + var(--handle-gap)); --handle-y: calc(-1 * var(--handle-gap)); cursor: nesw-resize; }
+.id-card-resize-w { --handle-x: calc(-1 * var(--handle-gap)); --handle-y: 50%; cursor: ew-resize; }
+.id-card-resize-e { --handle-x: calc(100% + var(--handle-gap)); --handle-y: 50%; cursor: ew-resize; }
+.id-card-resize-sw { --handle-x: calc(-1 * var(--handle-gap)); --handle-y: calc(100% + var(--handle-gap)); cursor: nesw-resize; }
+.id-card-resize-s { --handle-x: 50%; --handle-y: calc(100% + var(--handle-gap)); cursor: ns-resize; }
+.id-card-resize-se { --handle-x: calc(100% + var(--handle-gap)); --handle-y: calc(100% + var(--handle-gap)); cursor: nwse-resize; }
+.id-card-resize-nw::after, .id-card-resize-se::after { content: "↖"; }
+.id-card-resize-ne::after, .id-card-resize-sw::after { content: "↗"; }
+.id-card-resize-n::after, .id-card-resize-s::after { content: "↕"; }
+.id-card-resize-w::after, .id-card-resize-e::after { content: "↔"; }
+.id-card-drag-label:focus .id-card-resize { visibility: visible; }
+.id-card-workspace[data-pan-mode] .id-card-resize { visibility: hidden; }
+
+#id-card-canvas > img {
+	-webkit-user-drag: none;
+	pointer-events: none;
+}
+.id-card-drag-label {
+	border: 0;
+	padding: 0;
+	background: transparent;
+	touch-action: none;
+	cursor: grab;
+}
+.id-card-drag-label:hover,
+.id-card-drag-label:focus,
+.id-card-drag-label[data-dragging] {
+	outline: 1px dashed var(--focus);
+	outline-offset: 3px;
+}
+.id-card-drag-label:focus { z-index: 1; }
+.id-card-drag-label[data-dragging] {
+	z-index: 1;
+	cursor: grabbing;
+}
