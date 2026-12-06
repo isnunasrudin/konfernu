@@ -96,9 +96,9 @@
 		void card.offsetWidth;
 		card.classList.add('display-arrival');
 		eventName.textContent = item.event_name || 'Konferensi Cabang';
-		personType.textContent = item.status === 'already' ? 'SUDAH TERCATAT HADIR' : item.kind === 'participant' ? 'PESERTA KONFERENSI' : 'TAMU UNDANGAN';
+		personType.textContent = item.status === 'already' ? 'SUDAH TERCATAT HADIR' : item.kind === 'committee' ? 'PANITIA' : item.kind === 'participant' ? 'PESERTA KONFERENSI' : 'TAMU UNDANGAN';
 		personName.textContent = item.name || '';
-		if (item.kind === 'participant') {
+		if (item.kind !== 'guest') {
 			details.textContent = [item.title, item.delegation_name].filter(Boolean).join('  ·  ');
 		} else {
 			details.textContent = 'Tamu undangan Konferensi Cabang';

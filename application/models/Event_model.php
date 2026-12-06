@@ -44,7 +44,7 @@ class Event_model extends CI_Model
 
 	public function groups_with_members()
 	{
-		$groups = $this->db->get_where('groups', array('is_active' => 1))->result_array();
+		$groups = $this->db->get_where('groups', array('is_system' => 1, 'is_active' => 1))->result_array();
 		foreach ($groups as &$group) {
 			$group['participant_ids'] = array_map('intval', array_column(
 				$this->db->select('id')->get_where('participants', array('group_id' => $group['id'], 'is_active' => 1))->result_array(),

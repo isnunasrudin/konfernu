@@ -1,7 +1,7 @@
 {
-  "version": "1.7.0",
+  "version": "1.10.1",
   "min_php": "7.4",
   "notes": [
-    "Unggahan disimpan di folder files dengan nama acak. File lama tetap dapat dibaca dan unggahan dilindungi saat update."
+    "Pratinjau potongan foto tetap terlihat saat penggeser zoom atau posisi digerakkan."
   ]
 }

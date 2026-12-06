@@ -76,7 +76,7 @@ class Id_card extends MY_Controller
 
 		$delegation_id = $this->filter_id('delegation_id', 'delegations');
 		$participant_id = $this->filter_id('participant_id', 'participants');
-		$this->db->select('participants.name, participants.title, participants.address, groups.name AS group_name, delegations.name AS delegation_name')
+		$this->db->select('participants.id, participants.name, participants.title, participants.address, participants.photo_path, groups.name AS group_name, delegations.name AS delegation_name')
 			->from('participants')
 			->join('groups', 'groups.id = participants.group_id')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
@@ -135,6 +135,10 @@ class Id_card extends MY_Controller
 			$this->fields['address'] = array('label' => 'Alamat', 'sample' => 'Trenggalek, Jawa Timur',
 				'x' => 8, 'y' => 65, 'size' => 5, 'weight' => 500, 'enabled' => TRUE);
 		}
+		if ($this->group['kind'] === 'committee') {
+			unset($this->fields['delegation']);
+			$this->fields = array('photo' => array('label' => 'Foto', 'sample' => 'Foto', 'x' => 35, 'y' => 16, 'size' => 30, 'weight' => 500, 'enabled' => TRUE)) + $this->fields;
+		}
 		$this->fields['group']['sample'] = $this->group['name'];
 		foreach ($this->fields as &$field) {
 			$field['color'] = '#102c30';
@@ -176,12 +180,16 @@ class Id_card extends MY_Controller
 		$fields = $this->fields;
 		foreach ($fields as $key => &$field) {
 			$input = is_array($raw[$key] ?? NULL) ? $raw[$key] : array();
-			foreach (array('x' => array(0, 95), 'y' => array(0, 95), 'size' => array(2, 20)) as $property => $range) {
+			foreach (array('x' => array(0, 95), 'y' => array(0, 95), 'size' => array(2, $key === 'photo' ? 80 : 20)) as $property => $range) {
 				$value = filter_var($input[$property] ?? NULL, FILTER_VALIDATE_FLOAT);
 				if ($value === FALSE || $value < $range[0] || $value > $range[1]) {
 					return array('error' => 'Periksa posisi dan ukuran teks untuk ' . $field['label'] . '.');
 				}
 				$field[$property] = round($value, 2);
+			}
+			if ($key === 'photo') {
+				$field['enabled'] = ($input['enabled'] ?? '') === '1';
+				continue;
 			}
 			if ( ! is_string($input['color'] ?? NULL) || ! preg_match('/^#[0-9a-f]{6}$/iD', $input['color'])) {
 				return array('error' => 'Pilih warna teks yang valid.');

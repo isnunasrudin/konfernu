@@ -19,7 +19,7 @@ class Kartu extends MY_Controller
 	public function nfc($participant_id)
 	{
 		$participant = $this->Credential_model->participant((int) $participant_id);
-		if ( ! $participant || $participant['kind'] !== 'participant') {
+		if ( ! $participant || ! in_array($participant['kind'], array('participant', 'committee'), TRUE)) {
 			show_404();
 		}
 

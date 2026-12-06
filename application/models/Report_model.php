@@ -10,7 +10,7 @@ class Report_model extends CI_Model
 
 	public function groups()
 	{
-		return $this->db->order_by('name')->get('groups')->result_array();
+		return $this->db->order_by('name')->get_where('groups', array('is_system' => 1))->result_array();
 	}
 
 	public function for_event($event_id, $group_id = 0)

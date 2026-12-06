@@ -61,12 +61,13 @@ class Participant_model extends CI_Model
 	public function groups($include_ids = array())
 	{
 		$this->db->from('groups');
+		$this->db->where('is_system', 1);
 		if ($include_ids) {
 			$this->db->group_start()->where('is_active', 1)->or_where_in('id', array_map('intval', $include_ids))->group_end();
 		} else {
 			$this->db->where('is_active', 1);
 		}
-		return $this->db->order_by('name', 'ASC')->get()->result_array();
+		return $this->db->order_by("FIELD(kind, 'participant', 'guest', 'committee')", '', FALSE)->get()->result_array();
 	}
 
 	public function delegations()

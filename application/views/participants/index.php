@@ -30,11 +30,11 @@
 				<tr class="hover:bg-[var(--surface)]">
 					<td class="px-5 py-4 font-semibold"><?= html_escape($person['name']) ?></td>
 					<td class="px-5 py-4"><?= html_escape($person['group_name']) ?></td>
-					<td class="max-w-64 px-5 py-4 text-[var(--muted)]"><?= html_escape($person['kind'] === 'participant' ? ($person['title'] ?: '—') : ($person['address'] ?: '—')) ?></td>
+					<td class="max-w-64 px-5 py-4 text-[var(--muted)]"><?= html_escape($person['kind'] !== 'guest' ? ($person['title'] ?: '—') : ($person['address'] ?: '—')) ?></td>
 					<td class="px-5 py-4"><?= html_escape($person['delegation_name'] ?: '—') ?></td>
 					<td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs <?= $person['is_active'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $person['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
 					<td class="px-5 py-4">
-						<?php $is_nfc = $person['kind'] === 'participant'; $credential_id = (int) $person['credential_id']; ?>
+						<?php $is_nfc = $person['kind'] !== 'guest'; $credential_id = (int) $person['credential_id']; ?>
 						<p class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold <?= $credential_id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--surface-muted)] text-[var(--muted)]' ?>">
 							<i class="fa-solid <?= $is_nfc ? 'fa-id-card' : 'fa-qrcode' ?>" aria-hidden="true"></i>
 							<?= $is_nfc ? ($credential_id ? 'UID ' . html_escape($person['nfc_uid']) : 'Belum ada kartu NFC') : ($credential_id ? 'QR aktif' : 'Belum ada QR') ?>

@@ -21,7 +21,7 @@ $height = round($width * (int) $template['height'] / max(1, (int) $template['wid
 			<p class="mt-1 text-sm text-[var(--muted)]">Satu kartu per halaman · <?= $width ?> × <?= $height ?> mm. Gunakan skala 100% untuk mempertahankan ukuran.</p>
 		</div>
 		<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" id="print-id-cards" type="button" disabled><i class="fa-solid fa-print" aria-hidden="true"></i> Cetak / simpan PDF</button>
-		<p class="w-full text-sm text-[var(--danger)]" id="print-frame-error" role="alert" hidden>Bingkai tidak dapat dimuat. Buka kembali editor sebelum mencetak.</p>
+		<p class="w-full text-sm text-[var(--danger)]" id="print-frame-error" role="alert" hidden>Gambar bingkai atau foto tidak dapat dimuat.</p>
 	</div>
 </header>
 <main class="id-card-sheet mx-auto flex max-w-5xl flex-wrap items-start justify-center gap-6 p-5">
@@ -36,6 +36,12 @@ $height = round($width * (int) $template['height'] / max(1, (int) $template['wid
 		<article class="id-card-canvas id-card-output" aria-label="ID Card <?= html_escape($participant['name']) ?>">
 			<img class="id-card-frame" src="<?= site_url('id_card/frame/' . (int) $group['id']) ?>" width="<?= (int) $template['width'] ?>" height="<?= (int) $template['height'] ?>" alt="">
 			<?php foreach ($template['fields'] as $key => $field): ?>
+				<?php if ($key === 'photo'): ?>
+					<?php if ($field['enabled'] && $participant['photo_path']): ?>
+						<img class="id-card-layer id-card-photo" src="<?= site_url('partisipan/foto/' . (int) $participant['id']) ?>" alt="" style="--card-x:<?= (float) $field['x'] ?>%;--card-y:<?= (float) $field['y'] ?>%;--card-size:<?= (float) $field['size'] ?>cqw">
+					<?php endif; ?>
+					<?php continue; ?>
+				<?php endif; ?>
 				<?php if ( ! $field['enabled'] || ($values[$key] ?? '') === '') continue; ?>
 				<p class="id-card-layer" data-card-align="<?= html_escape($field['align']) ?>" style="--card-x:<?= (float) $field['x'] ?>%;--card-y:<?= (float) $field['y'] ?>%;--card-size:<?= (float) $field['size'] ?>cqw;--card-color:<?= html_escape($field['color']) ?>;--card-weight:<?= (int) $field['weight'] ?>"><?= html_escape($values[$key]) ?></p>
 			<?php endforeach; ?>

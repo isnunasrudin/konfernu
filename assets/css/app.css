@@ -362,6 +362,24 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	outline-offset: 3px;
 }
 .id-card-drag-label:focus { z-index: 1; }
+.id-card-photo {
+	width: var(--card-size);
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+}
+.id-card-drag-label.id-card-photo {
+	background: var(--surface-muted);
+	font-size: 12px;
+	text-align: center;
+}
+.participant-photo-crop {
+	display: block;
+	width: min(100%, 14rem);
+	height: auto;
+	touch-action: none;
+	cursor: grab;
+}
+.participant-photo-crop:active { cursor: grabbing; }
 .id-card-drag-label[data-dragging] {
 	z-index: 1;
 	cursor: grabbing;

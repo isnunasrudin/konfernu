@@ -42,8 +42,8 @@ class Credential_model extends CI_Model
 			'SELECT * FROM `participants` WHERE `id` = ? AND `is_active` = 1 FOR UPDATE',
 			array((int) $participant_id)
 		)->row_array();
-		$required_kind = $method === 'nfc' ? 'participant' : 'guest';
-		if ( ! $participant || $participant['kind'] !== $required_kind) {
+		$allowed_kinds = $method === 'nfc' ? array('participant', 'committee') : array('guest');
+		if ( ! $participant || ! in_array($participant['kind'], $allowed_kinds, TRUE)) {
 			$this->db->trans_rollback();
 			return FALSE;
 		}

@@ -19,7 +19,7 @@
 		<?php if ($card): ?>
 			<?php if (in_array('name', $fields, TRUE)): ?><h1 class="mt-4 font-sans text-4xl tracking-tight"><?= html_escape($card['name']) ?></h1><?php endif; ?>
 			<p class="mt-2 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-900">Kartu terverifikasi</p>
-			<?php if ($card['kind'] === 'participant' && in_array('title', $fields, TRUE) && $card['title']): ?><p class="mt-5 text-sm text-[var(--muted)]"><?= html_escape($card['title']) ?></p><?php endif; ?>
+			<?php if ($card['kind'] !== 'guest' && in_array('title', $fields, TRUE) && $card['title']): ?><p class="mt-5 text-sm text-[var(--muted)]"><?= html_escape($card['title']) ?></p><?php endif; ?>
 			<?php if ($card['kind'] === 'participant' && in_array('delegation', $fields, TRUE) && $card['delegation_name']): ?><p class="mt-1 text-sm text-[var(--muted)]"><?= html_escape($card['delegation_name']) ?></p><?php endif; ?>
 		<?php else: ?>
 			<h1 class="mt-5 text-xl font-semibold">Kartu tidak aktif</h1><p class="mt-2 text-sm text-[var(--muted)]">Tautan ini sudah dicabut atau tidak dikenali.</p>

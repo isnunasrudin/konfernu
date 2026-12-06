@@ -46,7 +46,7 @@ class Delegasi extends MY_Controller
 		if ( ! $delegation) show_404();
 
 		$groups = $this->db->order_by('is_system', 'DESC')->order_by('name')
-			->get_where('groups', array('kind' => 'participant', 'is_active' => 1))->result_array();
+			->get_where('groups', array('kind' => 'participant', 'is_system' => 1, 'is_active' => 1))->result_array();
 		$groups_by_id = array_column($groups, NULL, 'id');
 		$group_id = (int) ($this->input->post('group_id') ?? ($groups[0]['id'] ?? 0));
 		$entries = array(array('name' => '', 'title' => ''));

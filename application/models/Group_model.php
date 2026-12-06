@@ -8,20 +8,9 @@ class Group_model extends CI_Model
 		return $this->db->select('groups.*, COUNT(participants.id) AS member_count')
 			->from('groups')
 			->join('participants', 'participants.group_id = groups.id', 'left')
+			->where('groups.is_system', 1)
 			->group_by('groups.id')
-			->order_by('groups.is_system', 'DESC')
-			->order_by('groups.name', 'ASC')
+			->order_by("FIELD(groups.kind, 'participant', 'guest', 'committee')", '', FALSE)
 			->get()->result_array();
-	}
-
-	public function create($name, $kind)
-	{
-		return $this->db->insert('groups', array(
-			'name' => $name,
-			'kind' => $kind,
-			'is_system' => 0,
-			'is_active' => 1,
-			'created_at' => gmdate('Y-m-d H:i:s')
-		));
 	}
 }

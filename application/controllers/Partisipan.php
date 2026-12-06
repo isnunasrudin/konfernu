@@ -37,7 +37,7 @@ class Partisipan extends MY_Controller
 	{
 		$record = $id ? $this->Participant_model->find($id) : array(
 			'name' => '', 'group_id' => 0, 'kind' => 'participant', 'title' => '',
-			'delegation_id' => '', 'address' => '', 'is_active' => 1
+			'delegation_id' => '', 'address' => '', 'photo_path' => NULL, 'is_active' => 1
 		);
 		if ( ! $record) {
 			show_404();
@@ -57,7 +57,7 @@ class Partisipan extends MY_Controller
 				if ( ! $selected) {
 					$error = 'Pilih klasifikasi yang tersedia.';
 				} elseif ($id && $selected['kind'] !== $record['kind']) {
-					$error = 'Klasifikasi pengganti harus menggunakan metode presensi yang sama.';
+					$error = 'Kelompok partisipan yang sudah terdaftar tidak dapat diubah.';
 				} elseif ($selected['kind'] === 'participant' && $this->input->post('delegation_id') && ! $this->valid_delegation($this->input->post('delegation_id'))) {
 					$error = 'Pilih delegasi yang tersedia.';
 				} else {
@@ -66,16 +66,33 @@ class Partisipan extends MY_Controller
 						'name' => trim((string) $this->input->post('name', TRUE)),
 						'kind' => $kind,
 						'group_id' => $selected['id'],
-						'title' => $kind === 'participant' ? trim((string) $this->input->post('title', TRUE)) : NULL,
+						'title' => $kind !== 'guest' ? trim((string) $this->input->post('title', TRUE)) : NULL,
 						'delegation_id' => $kind === 'participant' && $this->input->post('delegation_id') ? (int) $this->input->post('delegation_id') : NULL,
 						'address' => $kind === 'guest' ? trim((string) $this->input->post('address', TRUE)) : NULL,
 						'is_active' => $this->input->post('is_active') ? 1 : 0,
 					);
-					if ($this->Participant_model->save($data, $id)) {
-						$this->session->set_flashdata('success', 'Data partisipan berhasil disimpan.');
-						redirect('partisipan');
+					$photo = NULL;
+					if ($kind === 'committee' && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+						$upload = $_FILES['photo'];
+						$dimensions = $upload['error'] === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name'])
+							? @getimagesize($upload['tmp_name']) : FALSE;
+						if ( ! $dimensions || $dimensions[0] * 4 !== $dimensions[1] * 3) {
+							$error = 'Foto harus berupa gambar dengan rasio 3:4. Pilih kembali foto untuk memotongnya.';
+						} else {
+							$this->load->library('private_documents');
+							$photo = $this->private_documents->upload('photo', 'committee-photos', 'jpg|jpeg|png|webp', 2048);
+							if (isset($photo['error'])) $error = $photo['error'];
+							else $data['photo_path'] = $photo['path'];
+						}
 					}
-					$error = 'Data partisipan tidak dapat disimpan. Periksa koneksi database dan coba lagi.';
+					if ($error === NULL) {
+						if ($this->Participant_model->save($data, $id)) {
+							$this->session->set_flashdata('success', 'Data partisipan berhasil disimpan.');
+							redirect('partisipan');
+						}
+						if ($photo && ($path = $this->private_documents->absolute_path($photo['path']))) unlink($path);
+						$error = 'Data partisipan tidak dapat disimpan. Periksa koneksi database dan coba lagi.';
+					}
 				}
 			}
 		}
@@ -87,6 +104,19 @@ class Partisipan extends MY_Controller
 			'delegations' => $this->Participant_model->delegations(),
 			'error' => $error
 		));
+	}
+
+	public function foto($id)
+	{
+		$person = $this->Participant_model->find((int) $id);
+		if ( ! $person || $person['kind'] !== 'committee' || empty($person['photo_path'])) show_404();
+		$this->load->library('private_documents');
+		$path = $this->private_documents->absolute_path($person['photo_path']);
+		if ( ! $path) show_404();
+		$mime = mime_content_type($path);
+		if ( ! in_array($mime, array('image/jpeg', 'image/png', 'image/webp'), TRUE)) show_404();
+		$this->output->set_content_type($mime)->set_header('X-Content-Type-Options: nosniff')
+			->set_header('Cache-Control: private, no-store')->set_output(file_get_contents($path));
 	}
 
 	private function valid_delegation($value)

@@ -155,10 +155,11 @@
 		}
 		const updateLayer = function () {
 			layer.hidden = !input('enabled').checked;
-			layer.dataset.cardAlign = input('align').value;
+			const alignment = input('align');
+			if (alignment) layer.dataset.cardAlign = alignment.value;
 			['x', 'y', 'size', 'color', 'weight'].forEach(function (property) {
 				const field = input(property);
-				if (!field.checkValidity()) return;
+				if (!field || !field.checkValidity()) return;
 				const unit = property === 'x' || property === 'y' ? '%' : property === 'size' ? 'cqw' : '';
 				layer.style.setProperty('--card-' + property, field.value + unit);
 			});

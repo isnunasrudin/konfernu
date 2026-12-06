@@ -7,6 +7,12 @@
 
 Installer menjalankan migrasi bawaan dan menyimpan koneksi serta kunci aplikasi di `application/config/installation.php`. Simpan salinan konfigurasi ini bersama cadangan privat. Pastikan server web melarang akses langsung ke direktori `application/` dan menjalankan berkas PHP melalui interpreter. Installer menutup akses setelah konfigurasi terbentuk. Instalasi yang gagal setelah migrasi mulai dapat meninggalkan tabel karena MySQL dan MariaDB melakukan commit otomatis untuk perubahan skema. Gunakan database kosong baru untuk mencoba lagi.
 
+## Penyimpanan unggahan
+
+Unggahan baru disimpan di `files/` secara bawaan. Beri proses PHP izin menulis ke folder ini dan sertakan folder tersebut bersama database ketika membuat cadangan. Apache memblokir akses langsung melalui `.htaccess`. Untuk Nginx, tambahkan `location ^~ /files/ { deny all; }` di blok situs dan sesuaikan awalan URL jika aplikasi dipasang di subdirektori. Untuk pengembangan lokal, gunakan `php7.4 -S localhost:8000 router.php`.
+
+Jika `KONFERNU_PRIVATE_STORAGE` diatur, aplikasi memakai folder yang dikonfigurasi. Pada instalasi tanpa pengaturan tersebut, dokumen lama masih bisa dibaca dari folder `konfernu-private-storage` di sebelah proyek.
+
 ## Penghapusan berkas saat pembaruan
 
 Updater mencatat daftar dan hash berkas setelah pemasangan berhasil. Pada pemasangan berikutnya, file yang tercatat dapat dihapus bila hilang dari paket baru, isinya masih sama dengan yang dipasang updater, dan Git memastikan file tidak diabaikan oleh aturan `.gitignore` instalasi maupun paket baru. Jika pemeriksaan Git tidak dapat dijalankan, pemasangan tetap berlanjut tanpa penghapusan berkas lama.
