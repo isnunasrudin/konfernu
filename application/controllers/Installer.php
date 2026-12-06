@@ -16,6 +16,7 @@ class Installer extends CI_Controller
 		$installed = FALSE;
 
 		if ($this->input->method() === 'post') {
+			$this->load->library('activity_audit');
 			foreach ($this->fields as $field => $default) {
 				$value = $this->input->post($field);
 				$this->fields[$field] = is_string($value) ? trim($value) : '';
@@ -24,8 +25,10 @@ class Installer extends CI_Controller
 				$this->install();
 				$installed = TRUE;
 			} catch (Installer_exception $exception) {
+				$this->activity_audit->reject('Instalasi tidak selesai.');
 				$error = $exception->getMessage();
 			} catch (Throwable $exception) {
+				$this->activity_audit->fail('Instalasi tidak selesai.');
 				$error = 'Instalasi gagal. Periksa koneksi, izin database, dan log server.';
 			}
 		}

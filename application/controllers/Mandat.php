@@ -50,6 +50,7 @@ class Mandat extends MY_Controller
 							'created_by' => $this->current_user['id']
 						), $event_ids);
 						if ($id) {
+							$this->activity_audit->describe('Mandat menunggu verifikasi.', $id);
 							$this->session->set_flashdata('success', 'Surat mandat berhasil diunggah dan menunggu verifikasi.');
 							redirect('mandat/detail/' . $id);
 						}
@@ -81,6 +82,8 @@ class Mandat extends MY_Controller
 			} elseif ($status === 'approved' && ! $this->valid_approval($mandate, $participant, $sk_id, $error)) {
 				// The verifier returns a specific explanation in $error.
 			} elseif ($this->Document_model->decide_mandate((int) $id, $status, $sk_id, $this->current_user['id'], $note)) {
+				$decisions = array('approved' => 'Mandat disetujui.', 'revoked' => 'Mandat dicabut.', 'archived' => 'Mandat diarsipkan.');
+				$this->activity_audit->describe($decisions[$status], (int) $id);
 				$this->session->set_flashdata('success', 'Keputusan surat mandat berhasil disimpan.');
 				redirect('mandat/detail/' . (int) $id);
 			} else {

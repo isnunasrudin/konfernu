@@ -45,6 +45,7 @@
 				),
 				'Sistem' => array(
 					array('akun', 'fa-user-shield', 'Manajemen akun'),
+					array('aktivitas', 'fa-clock-rotate-left', 'Log aktivitas'),
 					array('pengaturan', 'fa-sliders', 'Pengaturan'),
 					array('migrasi', 'fa-database', 'Migrasi'),
 					array('pembaruan', 'fa-cloud-arrow-down', 'Pembaruan')

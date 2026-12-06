@@ -1,7 +1,7 @@
 {
-  "version": "1.15.5",
+  "version": "1.16.1",
   "min_php": "7.4",
   "notes": [
-    "Nama tampilan aplikasi diperbarui menjadi KONFERCAB PCNU TRENGGALEK."
+    "Log aktivitas berfokus pada tindakan pengguna dan mengecualikan navigasi halaman."
   ]
 }

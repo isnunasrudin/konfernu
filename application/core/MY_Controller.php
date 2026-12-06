@@ -21,21 +21,29 @@ class MY_Controller extends CI_Controller
 				$this->session->set_userdata('user', $user);
 			}
 		}
+		$this->load->library('activity_audit');
+		$this->activity_audit->remember_actor($this->current_user);
 	}
 
 	protected function require_role($roles)
 	{
 		if ( ! $this->current_user) {
+			$this->activity_audit->reject('Sesi login diperlukan.');
 			redirect('login');
 		}
 
 		if ( ! in_array($this->current_user['role'], (array) $roles, TRUE)) {
+			$this->activity_audit->reject('Peran akun tidak memiliki akses.');
 			show_error('Anda tidak memiliki akses ke halaman ini.', 403);
 		}
 	}
 
 	protected function render($view, $data = array(), $layout = 'admin')
 	{
+		if ($this->input->method() === 'post' && ( ! empty($data['error']) || ! empty($data['errors'])
+			|| $this->form_validation->error_array())) {
+			$this->activity_audit->reject('Isian atau permintaan tidak dapat diproses.');
+		}
 		$this->load->model('Settings_model');
 		$data['current_user'] = $this->current_user;
 		$data['conference_name'] = $this->Settings_model->get('conference_name', KONFERNU_APP_NAME);

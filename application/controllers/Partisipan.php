@@ -126,6 +126,7 @@ class Partisipan extends MY_Controller
 		}
 
 		$this->session->unset_userdata('participant_import');
+		$this->activity_audit->describe(count($records) . ' partisipan disimpan.', (int) $group['id']);
 		$message = count($records) . ' partisipan ' . $group['name'] . ' berhasil diimpor.';
 		if ($group['kind'] === 'guest') $message .= ' QR sudah diterbitkan.';
 		$this->session->set_flashdata('success', $message);
