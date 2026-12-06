@@ -36,6 +36,10 @@ class Attendance_model extends CI_Model
 			$this->db->trans_rollback();
 			return array('status' => 'inactive', 'message' => 'Partisipan ini tidak aktif.');
 		}
+		if ($credential['method'] !== ($participant['kind'] === 'participant' ? 'nfc' : 'qr')) {
+			$this->db->trans_rollback();
+			return array('status' => 'unknown', 'message' => 'Gunakan kode QR untuk panitia dan undangan, atau kartu NFC untuk peserta.');
+		}
 		$enrolled = $this->db->where('event_id', $event_id)->where('participant_id', $participant['id'])->count_all_results('event_participants') > 0;
 		if ( ! $enrolled) {
 			$this->db->trans_rollback();

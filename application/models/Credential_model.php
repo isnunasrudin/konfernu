@@ -47,9 +47,9 @@ class Credential_model extends CI_Model
 
 	public function printable_qr($participant_id)
 	{
-		return $this->db->select('credentials.qr_token_ciphertext, participants.name')
+		return $this->db->select('credentials.qr_token_ciphertext, participants.name, participants.kind')
 			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
-			->where('participants.id', (int) $participant_id)->where('participants.kind', 'guest')
+			->where('participants.id', (int) $participant_id)->where_in('participants.kind', array('guest', 'committee'))->where('participants.deleted_at', NULL)
 			->where('participants.is_active', 1)->where('credentials.method', 'qr')->where('credentials.is_active', 1)
 			->where('credentials.qr_token_ciphertext IS NOT NULL', NULL, FALSE)
 			->get()->row_array();
@@ -73,7 +73,7 @@ class Credential_model extends CI_Model
 			'SELECT * FROM `participants` WHERE `id` = ? FOR UPDATE',
 			array((int) $participant_id)
 		)->row_array();
-		$allowed_kinds = $method === 'nfc' ? array('participant', 'committee') : array('guest');
+		$allowed_kinds = $method === 'nfc' ? array('participant') : array('guest', 'committee');
 		if ( ! $participant || $participant['deleted_at'] !== NULL || ( ! $allow_inactive && ! $participant['is_active'])
 			|| ! in_array($participant['kind'], $allowed_kinds, TRUE)) {
 			$this->db->trans_rollback();
@@ -148,7 +148,7 @@ class Credential_model extends CI_Model
 		return $this->db->select('credentials.*, participants.name AS participant_name, participants.title, participants.delegation_id, delegations.name AS delegation_name')
 			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
-			->where('credentials.id', (int) $id)->where('credentials.method', 'nfc')
+			->where('credentials.id', (int) $id)->where('credentials.method', 'nfc')->where('participants.kind', 'participant')
 			->where('participants.deleted_at', NULL)->get()->row_array();
 	}
 
@@ -159,7 +159,7 @@ class Credential_model extends CI_Model
 			->join('groups', 'groups.id = participants.group_id', 'left')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
 			->where('credentials.public_token_hash', $hash)->where('credentials.is_active', 1)->where('credentials.method', 'nfc')
-			->where('credentials.public_enabled', 1)->where('participants.is_active', 1)
+			->where('credentials.public_enabled', 1)->where('participants.is_active', 1)->where('participants.kind', 'participant')
 			->where('participants.deleted_at', NULL)->get()->row_array();
 	}
 

@@ -10,7 +10,7 @@ class Participant_model extends CI_Model
 		$this->db->from('participants');
 		$this->db->where($archived ? 'participants.deleted_at IS NOT NULL' : 'participants.deleted_at IS NULL', NULL, FALSE);
 		$this->db->join('groups', 'groups.id = participants.group_id');
-		$this->db->join('credentials AS card', "card.participant_id = participants.id AND card.is_active = 1 AND card.method = IF(participants.kind = 'guest', 'qr', 'nfc')", 'left', FALSE);
+		$this->db->join('credentials AS card', "card.participant_id = participants.id AND card.is_active = 1 AND card.method = IF(participants.kind = 'participant', 'nfc', 'qr')", 'left', FALSE);
 		$this->db->join('delegations', 'delegations.id = participants.delegation_id', 'left');
 		if ($search !== '') {
 			$this->db->group_start()
@@ -98,7 +98,7 @@ class Participant_model extends CI_Model
 		return $participant;
 	}
 
-	public function create_guest_with_qr($data, $created_by)
+	public function create_with_qr($data, $created_by)
 	{
 		$this->load->model('Credential_model');
 		$this->db->trans_begin();
@@ -108,7 +108,7 @@ class Participant_model extends CI_Model
 				return TRUE;
 			}
 		} catch (RuntimeException $exception) {
-			log_message('error', 'Penerbitan otomatis QR undangan gagal.');
+			log_message('error', 'Penerbitan otomatis QR gagal.');
 		}
 		$this->db->trans_rollback();
 		return FALSE;

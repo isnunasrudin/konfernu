@@ -99,7 +99,7 @@
 					<td class="px-5 py-4"><?= html_escape($person['delegation_name'] ?: '—') ?></td>
 					<td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs <?= $person['is_active'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $archived ? 'Diarsipkan' : ($person['is_active'] ? 'Aktif' : 'Nonaktif') ?></span></td>
 					<td class="px-5 py-4">
-						<?php $is_nfc = $person['kind'] !== 'guest'; $credential_id = (int) $person['credential_id']; ?>
+						<?php $is_nfc = $person['kind'] === 'participant'; $credential_id = (int) $person['credential_id']; ?>
 						<p class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold <?= $credential_id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--surface-muted)] text-[var(--muted)]' ?>">
 							<i class="fa-solid <?= $is_nfc ? 'fa-id-card' : 'fa-qrcode' ?>" aria-hidden="true"></i>
 							<?= $is_nfc ? ($credential_id ? 'UID ' . html_escape($person['nfc_uid'] ?? $person['nfc_web_uid']) : 'Belum ada kartu NFC') : ($credential_id ? 'QR aktif' : 'Belum ada QR') ?>

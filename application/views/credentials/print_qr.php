@@ -9,7 +9,7 @@
 			<p class="text-sm font-semibold"><?= html_escape($conference_name) ?></p>
 		</header>
 		<div class="px-4 py-6 sm:px-8">
-			<p class="text-xs font-bold uppercase tracking-wider text-[var(--brand)]">Tamu undangan</p>
+			<p class="text-xs font-bold uppercase tracking-wider text-[var(--brand)]"><?= html_escape($classification) ?></p>
 			<h1 class="mt-2 break-words text-2xl font-bold tracking-tight"><?= html_escape($issued['name']) ?></h1>
 			<div class="mx-auto mt-5 w-fit max-w-full rounded-2xl border border-[var(--line)] bg-white p-4">
 				<div class="[&>canvas]:max-w-full [&>canvas]:h-auto [&>img]:max-w-full [&>img]:h-auto" id="qr-code" role="img" aria-label="QR presensi untuk <?= html_escape($issued['name']) ?>"></div>

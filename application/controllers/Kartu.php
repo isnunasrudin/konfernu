@@ -19,7 +19,7 @@ class Kartu extends MY_Controller
 	public function nfc($participant_id)
 	{
 		$participant = $this->Credential_model->participant((int) $participant_id);
-		if ( ! $participant || ! in_array($participant['kind'], array('participant', 'committee'), TRUE)) {
+		if ( ! $participant || $participant['kind'] !== 'participant') {
 			show_404();
 		}
 
@@ -77,7 +77,7 @@ class Kartu extends MY_Controller
 			show_404();
 		}
 		$participant = $this->Credential_model->participant((int) $participant_id);
-		if ( ! $participant || $participant['kind'] !== 'guest') {
+		if ( ! $participant || ! in_array($participant['kind'], array('guest', 'committee'), TRUE)) {
 			show_404();
 		}
 
@@ -87,7 +87,7 @@ class Kartu extends MY_Controller
 			$issued = FALSE;
 		}
 		if ( ! $issued) {
-			$this->session->set_flashdata('error', 'QR tidak dapat diterbitkan. Pastikan tamu undangan masih aktif.');
+			$this->session->set_flashdata('error', 'QR tidak dapat diterbitkan. Pastikan partisipan masih aktif.');
 			redirect('partisipan');
 		}
 		redirect('kartu/cetak_qr/' . (int) $participant['id']);
@@ -104,7 +104,8 @@ class Kartu extends MY_Controller
 		}
 		$this->output->set_header('Cache-Control: private, no-store');
 		$this->render('credentials/print_qr', array(
-			'title' => 'Cetak QR tamu',
+			'title' => 'Cetak kode QR',
+			'classification' => $credential['kind'] === 'committee' ? 'Panitia' : 'Tamu undangan',
 			'issued' => array('name' => $credential['name'], 'token' => 'KNU-GUEST-' . $token)
 		), 'print');
 	}

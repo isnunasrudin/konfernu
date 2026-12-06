@@ -111,8 +111,8 @@ class Partisipan extends MY_Controller
 					$record['photo_path'] = $photo['path'];
 					$uploaded[] = $photo['path'];
 				}
-				$saved = $group['kind'] === 'guest'
-					? $this->Participant_model->create_guest_with_qr($record, $this->current_user['id'])
+				$saved = $group['kind'] !== 'participant'
+					? $this->Participant_model->create_with_qr($record, $this->current_user['id'])
 					: $this->Participant_model->save($record);
 				if ( ! $saved) throw new RuntimeException('Partisipan gagal disimpan.');
 			}
@@ -130,7 +130,7 @@ class Partisipan extends MY_Controller
 		$this->session->unset_userdata('participant_import');
 		$this->activity_audit->describe(count($records) . ' partisipan disimpan.', (int) $group['id']);
 		$message = count($records) . ' partisipan ' . $group['name'] . ' berhasil diimpor.';
-		if ($group['kind'] === 'guest') $message .= ' QR sudah diterbitkan.';
+		if ($group['kind'] !== 'participant') $message .= ' QR sudah diterbitkan.';
 		$this->session->set_flashdata('success', $message);
 		$this->import_json(array('redirect' => site_url('partisipan?group_id=' . $group['id'])));
 	}
@@ -226,13 +226,13 @@ class Partisipan extends MY_Controller
 						else $data['photo_path'] = $photo['path'];
 					}
 					if ($error === NULL) {
-						$issues_qr = ! $id && $kind === 'guest';
+						$issues_qr = ! $id && $kind !== 'participant';
 						$saved = $issues_qr
-							? $this->Participant_model->create_guest_with_qr($data, $this->current_user['id'])
+							? $this->Participant_model->create_with_qr($data, $this->current_user['id'])
 							: $this->Participant_model->save($data, $id);
 						if ($saved) {
 							$this->session->set_flashdata('success', $issues_qr
-								? 'Undangan berhasil ditambahkan dan QR sudah diterbitkan.'
+								? 'Partisipan berhasil ditambahkan dan QR sudah diterbitkan.'
 								: 'Data partisipan berhasil disimpan.');
 							redirect($return_path);
 						}

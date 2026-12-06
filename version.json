@@ -1,7 +1,7 @@
 {
-  "version": "1.25.2",
+  "version": "1.26.0",
   "min_php": "7.4",
   "notes": [
-    "Pencabutan dan penggantian kartu NFC membebaskan serial untuk didaftarkan kembali. Migrasi membersihkan kartu NFC lama yang sudah dicabut dan mempertahankan riwayat presensi."
+    "Panitia menggunakan QR untuk presensi. Migrasi menerbitkan QR untuk panitia yang sudah terdaftar dan melepas kartu NFC lama mereka."
   ]
 }
