@@ -1,5 +1,5 @@
 {
-  "version": "1.15.0",
+  "version": "1.15.1",
   "min_php": "7.4",
   "notes": [
     "Impor partisipan menerima file Excel .xls dan .xlsx serta menyediakan template .xls per kelompok."
