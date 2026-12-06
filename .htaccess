@@ -1,0 +1,7 @@
+<FilesMatch "(?i)^(?:\..*|DESIGN\.md|INSTALL\.md|plan\.md|version\.json)$">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+# Block hidden path components, including files inside directories such as .git.
+RewriteRule "(^|/)\." "-" [F,L]
