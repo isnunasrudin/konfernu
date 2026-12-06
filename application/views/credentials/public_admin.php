@@ -2,6 +2,16 @@
 <?php if ($this->session->flashdata('success')): ?><p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status"><?= html_escape($this->session->flashdata('success')) ?></p><?php endif; ?><?php if ($error): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($error) ?></p><?php endif; ?>
 <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
 	<section class="rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-7"><div class="flex flex-wrap items-center justify-between gap-4"><div><p class="text-xs text-[var(--muted)]">Peserta</p><h3 class="mt-1 text-lg font-semibold"><?= html_escape($credential['participant_name']) ?></h3></div><span class="rounded-full px-3 py-1 text-xs font-bold <?= $credential['public_enabled'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $credential['public_enabled'] ? 'Halaman aktif' : 'Halaman nonaktif' ?></span></div>
+		<dl class="mt-4 grid gap-3 rounded-xl bg-[var(--surface-muted)] p-4 sm:grid-cols-2">
+			<div class="min-w-0">
+				<dt class="text-xs text-[var(--muted)]">Jabatan</dt>
+				<dd class="mt-1 break-words text-sm font-semibold"><?= html_escape($credential['title'] ?: 'Belum diisi') ?></dd>
+			</div>
+			<div class="min-w-0">
+				<dt class="text-xs text-[var(--muted)]">Delegasi</dt>
+				<dd class="mt-1 break-words text-sm font-semibold"><?= html_escape($credential['delegation_name'] ?: 'Belum diisi') ?></dd>
+			</div>
+		</dl>
 		<?php if ( ! $url): ?><p class="mt-6 text-sm text-[var(--muted)]">Tautan unik belum dibuat untuk kartu ini.</p><?= form_open(current_url(), array('class' => 'mt-4')) ?><button class="min-h-11 rounded-xl bg-[var(--brand)] px-5 text-sm font-bold text-white" name="action" value="generate" type="submit">Buat tautan publik</button><?= form_close() ?><?php else: ?>
 			<label class="mb-2 mt-6 block text-xs font-bold" for="public-url">URL NDEF</label><div class="flex flex-col gap-2 sm:flex-row"><input class="min-h-12 min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3 font-mono text-xs" id="public-url" value="<?= html_escape($url) ?>" readonly><button class="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold" id="copy-url" type="button">Salin tautan</button></div>
 			<p class="mt-2 text-xs text-[var(--muted)]">Data publik: nama konferensi, status kartu<?= in_array('title', $profile_fields, TRUE) ? ', jabatan' : '' ?><?= in_array('delegation', $profile_fields, TRUE) ? ', delegasi' : '' ?><?= in_array('classification', $profile_fields, TRUE) ? ', klasifikasi' : '' ?><?= in_array('activities', $profile_fields, TRUE) ? ', kegiatan terdaftar' : '' ?>.</p>

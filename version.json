@@ -1,7 +1,7 @@
 {
-  "version": "1.24.0",
+  "version": "1.25.0",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat menampilkan klasifikasi dan daftar kegiatan terdaftar di halaman publik kartu NFC."
+    "Halaman pengelolaan tautan NDEF menampilkan jabatan dan delegasi pemegang kartu."
   ]
 }
