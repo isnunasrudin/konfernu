@@ -1,0 +1,132 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Kartu extends MY_Controller
+{
+	public function __construct()
+	{
+		parent::__construct();
+		$this->require_role('admin');
+		$this->load->model('Credential_model');
+		$this->load->model('Settings_model');
+	}
+
+	public function index()
+	{
+		redirect('partisipan');
+	}
+
+	public function nfc($participant_id)
+	{
+		$participant = $this->Credential_model->participant((int) $participant_id);
+		if ( ! $participant || $participant['kind'] !== 'participant') {
+			show_404();
+		}
+
+		$error = NULL;
+		if ($this->input->method() === 'post') {
+			$this->form_validation->set_rules('uid', 'Serial ID NFC', 'required|trim|max_length[64]|regex_match[/^[0-9]+$/]');
+			if ($this->form_validation->run()) {
+				$uid = trim((string) $this->input->post('uid', TRUE));
+				if ($this->Credential_model->register_nfc($participant['id'], $uid, $this->current_user['id'])) {
+					$this->session->set_flashdata('success', 'Kartu NFC berhasil didaftarkan.');
+					redirect('partisipan');
+				}
+				$error = 'Kartu tidak dapat didaftarkan. Pastikan UID belum aktif pada partisipan lain.';
+			}
+		}
+		$this->render('credentials/nfc', array(
+			'title' => 'Daftarkan kartu NFC',
+			'participant' => $participant,
+			'error' => $error
+		));
+	}
+
+	public function qr($participant_id)
+	{
+		if ($this->input->method() !== 'post') {
+			show_404();
+		}
+		$participant = $this->Credential_model->participant((int) $participant_id);
+		if ( ! $participant || $participant['kind'] !== 'guest') {
+			show_404();
+		}
+
+		$token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+		if ( ! $this->Credential_model->issue_qr($participant['id'], hash('sha256', $token), $this->current_user['id'])) {
+			$this->session->set_flashdata('error', 'QR tidak dapat diterbitkan. Pastikan tamu undangan masih aktif.');
+			redirect('partisipan');
+		}
+		$this->session->set_userdata('qr_print_once', array(
+			'participant_id' => (int) $participant['id'],
+			'name' => $participant['name'],
+			'token' => 'KNU-GUEST-' . $token
+		));
+		redirect('kartu/cetak_qr');
+	}
+
+	public function cetak_qr()
+	{
+		$issued = $this->session->userdata('qr_print_once');
+		if ( ! $issued) {
+			redirect('partisipan');
+		}
+		$this->session->unset_userdata('qr_print_once');
+		$this->render('credentials/print_qr', array(
+			'title' => 'Cetak QR tamu',
+			'issued' => $issued
+		), 'print');
+	}
+
+	public function revoke($id)
+	{
+		if ($this->input->method() !== 'post') {
+			show_404();
+		}
+		$this->Credential_model->revoke((int) $id);
+		$this->session->set_flashdata('success', 'Kredensial berhasil dicabut.');
+		redirect('partisipan');
+	}
+
+	public function publik($id)
+	{
+		$credential = $this->Credential_model->public_credential((int) $id);
+		if ( ! $credential || ! $credential['is_active']) show_404();
+		$error = NULL;
+		if ($this->input->method() === 'post') {
+			$action = (string) $this->input->post('action', TRUE);
+			try {
+				if ($action === 'generate' && ( ! $credential['public_token_hash'] || ! $credential['public_token_ciphertext'])) {
+					$token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+					$this->Credential_model->set_public_link($credential['id'], hash('sha256', $token), $this->Settings_model->encrypt_value($token));
+				} elseif ($action === 'enable' || $action === 'disable') {
+					$this->Credential_model->set_public_enabled($credential['id'], $action === 'enable');
+				} elseif ($action === 'ndef_written') {
+					$this->Credential_model->mark_ndef_written($credential['id']);
+					return $this->json(array('ok' => TRUE));
+				}
+				$this->session->set_flashdata('success', 'Pengaturan halaman publik kartu berhasil diperbarui.');
+				redirect('kartu/publik/' . (int) $id);
+			} catch (Throwable $exception) {
+				$error = $exception->getMessage();
+			}
+			$credential = $this->Credential_model->public_credential((int) $id);
+		}
+		$url = NULL;
+		if ($credential['public_token_ciphertext']) {
+			$token = $this->Settings_model->decrypt_value($credential['public_token_ciphertext']);
+			$base = $this->Settings_model->get('public_base_url');
+			$url = $base ? rtrim($base, '/') . '/p/' . rawurlencode($token) : site_url('p/' . rawurlencode($token));
+		}
+		$fields = json_decode($this->Settings_model->get('public_profile_fields', '[]'), TRUE);
+		$this->render('credentials/public_admin', array(
+			'title' => 'Halaman publik kartu', 'credential' => $credential, 'url' => $url,
+			'profile_fields' => is_array($fields) ? $fields : array(), 'error' => $error
+		));
+	}
+
+	private function json($data)
+	{
+		$this->output->set_content_type('application/json')->set_output(json_encode($data));
+	}
+}

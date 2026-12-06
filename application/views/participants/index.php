@@ -1,0 +1,103 @@
+<section class="mb-7 flex flex-wrap items-end justify-between gap-4">
+	<div><p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--brand)]">Data konferensi</p><h2 class="text-3xl font-semibold tracking-[-.06em]">Partisipan</h2><p class="mt-2 text-sm text-[var(--muted)]">Kelola peserta dan tamu undangan.</p></div>
+	<a href="<?= site_url('partisipan/create') ?>" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tambah partisipan</a>
+</section>
+<?php if ($this->session->flashdata('success')): ?><p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status"><?= html_escape($this->session->flashdata('success')) ?></p><?php endif; ?>
+<?php if ($message = $this->session->flashdata('error')): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($message) ?></p><?php endif; ?>
+<section class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
+	<form method="get" class="flex flex-wrap gap-3 border-b border-[var(--line)] p-4">
+		<label class="sr-only" for="q">Cari partisipan</label><input class="min-h-11 min-w-48 flex-1 rounded-lg border border-[var(--line)] px-3 text-sm" id="q" name="q" type="search" value="<?= html_escape($search) ?>" placeholder="Cari nama, klasifikasi, atau UID NFC">
+		<label class="sr-only" for="group-id">Klasifikasi</label>
+		<select class="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm" id="group-id" name="group_id">
+			<option value="">Semua klasifikasi</option>
+			<?php foreach ($groups as $group): ?>
+				<option value="<?= (int) $group['id'] ?>" <?= $group_id === (int) $group['id'] ? 'selected' : '' ?>><?= html_escape($group['name']) ?></option>
+			<?php endforeach; ?>
+		</select>
+		<button class="min-h-11 rounded-lg bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit"><i class="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Cari</button>
+		<?php if ($search !== '' || $group_id): ?>
+			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?>">Reset</a>
+		<?php endif; ?>
+	</form>
+	<?php if ($search !== '' || $group_id): ?>
+		<p class="border-b border-[var(--line)] px-5 py-3 text-sm text-[var(--muted)]"><?= count($participants) ?> partisipan ditemukan</p>
+	<?php endif; ?>
+	<div class="overflow-x-auto">
+		<table class="w-full min-w-[960px] text-left text-sm">
+			<thead class="bg-[var(--surface-muted)] text-[11px] uppercase tracking-wide text-[var(--muted)]"><tr><th class="px-5 py-3 font-bold">Nama</th><th class="px-5 py-3 font-bold">Klasifikasi</th><th class="px-5 py-3 font-bold">Jabatan / Alamat</th><th class="px-5 py-3 font-bold">Delegasi</th><th class="px-5 py-3 font-bold">Status</th><th class="px-5 py-3 font-bold">Kartu / QR</th><th class="px-5 py-3"><span class="sr-only">Aksi</span></th></tr></thead>
+			<tbody class="divide-y divide-[var(--line)]">
+			<?php foreach ($participants as $person): ?>
+				<tr class="hover:bg-[var(--surface)]">
+					<td class="px-5 py-4 font-semibold"><?= html_escape($person['name']) ?></td>
+					<td class="px-5 py-4"><?= html_escape($person['group_name']) ?></td>
+					<td class="max-w-64 px-5 py-4 text-[var(--muted)]"><?= html_escape($person['kind'] === 'participant' ? ($person['title'] ?: '—') : ($person['address'] ?: '—')) ?></td>
+					<td class="px-5 py-4"><?= html_escape($person['delegation_name'] ?: '—') ?></td>
+					<td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs <?= $person['is_active'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $person['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
+					<td class="px-5 py-4">
+						<?php $is_nfc = $person['kind'] === 'participant'; $credential_id = (int) $person['credential_id']; ?>
+						<p class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold <?= $credential_id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--surface-muted)] text-[var(--muted)]' ?>">
+							<i class="fa-solid <?= $is_nfc ? 'fa-id-card' : 'fa-qrcode' ?>" aria-hidden="true"></i>
+							<?= $is_nfc ? ($credential_id ? 'UID ' . html_escape($person['nfc_uid']) : 'Belum ada kartu NFC') : ($credential_id ? 'QR aktif' : 'Belum ada QR') ?>
+						</p>
+					</td>
+					<td class="px-5 py-4 text-right">
+						<?php $actions_id = 'participant-actions-' . (int) $person['id']; ?>
+						<button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-semibold hover:bg-[var(--surface-muted)]" type="button" popovertarget="<?= $actions_id ?>" aria-label="Aksi untuk <?= html_escape($person['name']) ?>">
+							Aksi <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+						</button>
+						<div class="participant-actions m-0 w-60 overflow-auto rounded-xl border border-[var(--line)] bg-white p-1.5 text-left text-sm text-[var(--ink)] shadow-[0_12px_30px_rgba(0,72,75,.15)]" id="<?= $actions_id ?>" popover>
+							<p class="px-3 pb-1 pt-2 text-xs font-semibold text-[var(--muted)]">Partisipan</p>
+							<a href="<?= site_url('partisipan/edit/' . $person['id']) ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah data</a>
+							<?= form_open('partisipan/status/' . $person['id']) ?>
+								<button type="submit"><i class="fa-solid <?= $person['is_active'] ? 'fa-user-slash' : 'fa-user-check' ?>" aria-hidden="true"></i> <?= $person['is_active'] ? 'Nonaktifkan partisipan' : 'Aktifkan partisipan' ?></button>
+							<?= form_close() ?>
+							<?php if ($person['is_active'] || $credential_id): ?>
+								<p class="mt-1 border-t border-[var(--line)] px-3 pb-1 pt-2 text-xs font-semibold text-[var(--muted)]"><?= $is_nfc ? 'Kartu NFC' : 'Kode QR' ?></p>
+								<?php if ($person['is_active'] && $is_nfc): ?>
+									<a href="<?= site_url('kartu/nfc/' . $person['id']) ?>"><i class="fa-solid fa-id-card" aria-hidden="true"></i> <?= $credential_id ? 'Ganti kartu' : 'Daftarkan NFC' ?></a>
+									<?php if ($credential_id): ?>
+										<a href="<?= site_url('kartu/publik/' . $credential_id) ?>"><i class="fa-solid fa-link" aria-hidden="true"></i> Halaman publik / NDEF</a>
+									<?php endif; ?>
+								<?php elseif ($person['is_active']): ?>
+									<?= form_open('kartu/qr/' . $person['id'], $credential_id ? array('onsubmit' => "return confirm('Terbitkan QR baru? QR sebelumnya tidak dapat digunakan lagi.')") : array()) ?>
+										<button type="submit"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> <?= $credential_id ? 'Terbitkan ulang QR' : 'Terbitkan QR' ?></button>
+									<?= form_close() ?>
+								<?php endif; ?>
+								<?php if ($credential_id): ?>
+									<?= form_open('kartu/revoke/' . $credential_id, array('onsubmit' => "return confirm('Cabut kredensial ini? Kredensial tidak dapat digunakan lagi untuk presensi.')")) ?>
+										<button class="text-[var(--danger)]" type="submit"><i class="fa-solid fa-ban" aria-hidden="true"></i> <?= $is_nfc ? 'Cabut kartu' : 'Cabut QR' ?></button>
+									<?= form_close() ?>
+								<?php endif; ?>
+							<?php endif; ?>
+						</div>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			<?php if (empty($participants)): ?><tr><td class="px-5 py-14 text-center text-sm text-[var(--muted)]" colspan="7"><?= $search !== '' || $group_id ? 'Tidak ada partisipan yang cocok. Coba kata kunci lain atau reset filter.' : 'Belum ada partisipan. Tambahkan peserta atau tamu undangan untuk memulai.' ?></td></tr><?php endif; ?>
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<script>
+document.querySelectorAll('button[popovertarget^="participant-actions-"]').forEach(function (trigger) {
+	const panel = document.getElementById(trigger.getAttribute('popovertarget'));
+	panel.addEventListener('beforetoggle', function (event) {
+		if (event.newState !== 'open') return;
+		const edge = trigger.getBoundingClientRect();
+		const below = window.innerHeight - edge.bottom - 16;
+		const above = edge.top - 16;
+		const openAbove = below < 280 && above > below;
+		panel.style.left = Math.max(8, edge.right - Math.min(240, window.innerWidth - 16)) + 'px';
+		panel.style.maxHeight = (openAbove ? above : below) + 'px';
+		panel.style.top = openAbove ? 'auto' : (edge.bottom + 8) + 'px';
+		panel.style.bottom = openAbove ? (window.innerHeight - edge.top + 8) + 'px' : 'auto';
+	});
+});
+function closeParticipantActions(event) {
+	const panel = document.querySelector('.participant-actions:popover-open');
+	if (panel && (!(event.target instanceof Node) || !panel.contains(event.target))) panel.hidePopover();
+}
+window.addEventListener('scroll', closeParticipantActions, true);
+window.addEventListener('resize', closeParticipantActions);
+</script>

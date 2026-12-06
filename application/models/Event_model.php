@@ -1,0 +1,89 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Event_model extends CI_Model
+{
+	public function all()
+	{
+		return $this->db->select('events.*, COUNT(DISTINCT event_participants.participant_id) AS participant_count, COUNT(DISTINCT attendance.participant_id) AS attendance_count')
+			->from('events')
+			->join('event_participants', 'event_participants.event_id = events.id', 'left')
+			->join('attendance', 'attendance.event_id = events.id', 'left')
+			->group_by('events.id')->order_by('events.id', 'ASC')->get()->result_array();
+	}
+
+	public function find($id)
+	{
+		return $this->db->get_where('events', array('id' => (int) $id))->row_array();
+	}
+
+	public function create($name, $description)
+	{
+		return $this->db->insert('events', array(
+			'name' => $name,
+			'description' => $description ?: NULL,
+			'is_open' => 0,
+			'is_active' => 1,
+			'created_at' => gmdate('Y-m-d H:i:s')
+		));
+	}
+
+	public function participants($event_id)
+	{
+		$this->db->select('participants.id, participants.group_id, participants.name, participants.kind, participants.title, delegations.name AS delegation_name, event_participants.participant_id AS enrolled');
+		$this->db->from('participants');
+		$this->db->join('delegations', 'delegations.id = participants.delegation_id', 'left');
+		$this->db->join('event_participants', 'event_participants.participant_id = participants.id AND event_participants.event_id = ' . (int) $event_id, 'left', FALSE);
+		$this->db->where('participants.is_active', 1);
+		$participants = $this->db->order_by('participants.name', 'ASC')->get()->result_array();
+		foreach ($participants as &$participant) {
+			$participant['group_ids'] = array((int) $participant['group_id']);
+		}
+		return $participants;
+	}
+
+	public function groups_with_members()
+	{
+		$groups = $this->db->get_where('groups', array('is_active' => 1))->result_array();
+		foreach ($groups as &$group) {
+			$group['participant_ids'] = array_map('intval', array_column(
+				$this->db->select('id')->get_where('participants', array('group_id' => $group['id'], 'is_active' => 1))->result_array(),
+				'id'
+			));
+		}
+		return $groups;
+	}
+
+	public function sync_participants($event_id, $participant_ids)
+	{
+		$attending = array_map('intval', array_column(
+			$this->db->select('participant_id')->get_where('attendance', array('event_id' => $event_id))->result_array(),
+			'participant_id'
+		));
+		$valid = array_map('intval', array_column(
+			$this->db->select('id')->get_where('participants', array('is_active' => 1))->result_array(),
+			'id'
+		));
+		$participant_ids = array_values(array_unique(array_intersect(array_map('intval', $participant_ids), $valid)));
+		$participant_ids = array_values(array_unique(array_merge($participant_ids, $attending)));
+		$current = array_map('intval', array_column(
+			$this->db->select('participant_id')->get_where('event_participants', array('event_id' => $event_id))->result_array(),
+			'participant_id'
+		));
+		$remove = array_values(array_diff($current, $participant_ids));
+		$add = array_values(array_diff($participant_ids, $current));
+		$this->db->trans_start();
+		if ($remove) {
+			$this->db->where('event_id', $event_id)->where_in('participant_id', $remove)->delete('event_participants');
+		}
+		if ($add) {
+			$rows = array();
+			foreach ($add as $participant_id) {
+				$rows[] = array('event_id' => $event_id, 'participant_id' => $participant_id, 'created_at' => gmdate('Y-m-d H:i:s'));
+			}
+			$this->db->insert_batch('event_participants', $rows);
+		}
+		$this->db->trans_complete();
+		return $this->db->trans_status();
+	}
+}
