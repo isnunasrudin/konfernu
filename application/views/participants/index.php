@@ -1,15 +1,20 @@
 <section class="mb-7 flex flex-wrap items-end justify-between gap-4">
 	<div><p class="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--brand)]">Data konferensi</p><h2 class="text-3xl font-semibold tracking-[-.06em]">Partisipan</h2><p class="mt-2 text-sm text-[var(--muted)]">Kelola peserta dan tamu undangan.</p></div>
-	<div class="flex flex-wrap gap-2">
+	<?php if ( ! $archived): ?><div class="flex flex-wrap gap-2">
 		<button id="open-participant-import" type="button" aria-expanded="false" aria-controls="participant-import" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-4 text-sm font-bold hover:bg-[var(--page)]"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Impor Excel</button>
 		<a href="<?= site_url('partisipan/create') ?>" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tambah partisipan</a>
-	</div>
+	</div><?php endif; ?>
 </section>
 <?php if ($this->session->flashdata('success')): ?><p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900" role="status"><?= html_escape($this->session->flashdata('success')) ?></p><?php endif; ?>
 <?php if ($message = $this->session->flashdata('error')): ?><p class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" role="alert"><?= html_escape($message) ?></p><?php endif; ?>
-<?php $this->load->view('participants/import', array('groups' => $groups)); ?>
+<?php if ( ! $archived) $this->load->view('participants/import', array('groups' => $groups)); ?>
 <section class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
+	<nav class="flex flex-wrap gap-2 border-b border-[var(--line)] px-4 py-3" aria-label="Daftar partisipan">
+		<a class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold <?= $archived ? 'text-[var(--muted)] hover:bg-[var(--page)]' : 'bg-[var(--brand-soft)] text-[var(--brand)]' ?>" href="<?= site_url('partisipan') ?>" <?= ! $archived ? 'aria-current="page"' : '' ?>>Daftar partisipan</a>
+		<a class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold <?= $archived ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'text-[var(--muted)] hover:bg-[var(--page)]' ?>" href="<?= site_url('partisipan') ?>?arsip=1" <?= $archived ? 'aria-current="page"' : '' ?>>Arsip</a>
+	</nav>
 	<form method="get" class="flex flex-wrap gap-3 border-b border-[var(--line)] p-4">
+		<?php if ($archived): ?><input type="hidden" name="arsip" value="1"><?php endif; ?>
 		<label class="sr-only" for="q">Cari partisipan</label><input class="min-h-11 min-w-48 flex-1 rounded-lg border border-[var(--line)] px-3 text-sm" id="q" name="q" type="search" value="<?= html_escape($search) ?>" placeholder="Cari nama, klasifikasi, atau UID NFC">
 		<label class="sr-only" for="group-id">Klasifikasi</label>
 		<select class="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm" id="group-id" name="group_id">
@@ -20,7 +25,7 @@
 		</select>
 		<button class="min-h-11 rounded-lg bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit"><i class="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Cari</button>
 		<?php if ($search !== '' || $group_id): ?>
-			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?>">Reset</a>
+			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?><?= $archived ? '?arsip=1' : '' ?>">Reset</a>
 		<?php endif; ?>
 	</form>
 	<?php if ($search !== '' || $group_id): ?>
@@ -36,7 +41,7 @@
 					<td class="px-5 py-4"><?= html_escape($person['group_name']) ?></td>
 					<td class="max-w-64 px-5 py-4 text-[var(--muted)]"><?= html_escape($person['kind'] !== 'guest' ? ($person['title'] ?: '—') : ($person['address'] ?: '—')) ?></td>
 					<td class="px-5 py-4"><?= html_escape($person['delegation_name'] ?: '—') ?></td>
-					<td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs <?= $person['is_active'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $person['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
+					<td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs <?= $person['is_active'] ? 'bg-green-50 text-green-900' : 'bg-gray-100 text-gray-600' ?>"><?= $archived ? 'Diarsipkan' : ($person['is_active'] ? 'Aktif' : 'Nonaktif') ?></span></td>
 					<td class="px-5 py-4">
 						<?php $is_nfc = $person['kind'] !== 'guest'; $credential_id = (int) $person['credential_id']; ?>
 						<p class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold <?= $credential_id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--surface-muted)] text-[var(--muted)]' ?>">
@@ -45,6 +50,11 @@
 						</p>
 					</td>
 					<td class="px-5 py-4 text-right">
+						<?php if ($archived): ?>
+							<?= form_open('partisipan/pulihkan/' . (int) $person['id']) ?>
+								<button class="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-bold text-[var(--brand)] hover:bg-[var(--page)]" type="submit">Pulihkan</button>
+							<?= form_close() ?>
+						<?php else: ?>
 						<?php $actions_id = 'participant-actions-' . (int) $person['id']; ?>
 						<button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-semibold hover:bg-[var(--surface-muted)]" type="button" popovertarget="<?= $actions_id ?>" aria-label="Aksi untuk <?= html_escape($person['name']) ?>">
 							Aksi <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
@@ -82,11 +92,15 @@
 									<?= form_close() ?>
 								<?php endif; ?>
 							<?php endif; ?>
+							<?= form_open('partisipan/hapus/' . (int) $person['id'], array('class' => 'mt-1 border-t border-[var(--line)] pt-1', 'onsubmit' => "return confirm('Pindahkan partisipan ini ke arsip? Riwayat presensi tetap tersimpan.')")) ?>
+								<button class="text-[var(--danger)]" type="submit"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Hapus partisipan</button>
+							<?= form_close() ?>
 						</div>
+						<?php endif; ?>
 					</td>
 				</tr>
 			<?php endforeach; ?>
-			<?php if (empty($participants)): ?><tr><td class="px-5 py-14 text-center text-sm text-[var(--muted)]" colspan="7"><?= $search !== '' || $group_id ? 'Tidak ada partisipan yang cocok. Coba kata kunci lain atau reset filter.' : 'Belum ada partisipan. Tambahkan peserta atau tamu undangan untuk memulai.' ?></td></tr><?php endif; ?>
+			<?php if (empty($participants)): ?><tr><td class="px-5 py-14 text-center text-sm text-[var(--muted)]" colspan="7"><?= $search !== '' || $group_id ? 'Tidak ada partisipan yang cocok. Coba kata kunci lain atau reset filter.' : ($archived ? 'Belum ada partisipan di arsip.' : 'Belum ada partisipan.') ?></td></tr><?php endif; ?>
 			</tbody>
 		</table>
 	</div>

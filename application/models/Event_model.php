@@ -114,10 +114,13 @@ class Event_model extends CI_Model
 		));
 		$participant_ids = array_values(array_unique(array_intersect(array_map('intval', $participant_ids), $valid)));
 		$participant_ids = array_values(array_unique(array_merge($participant_ids, $attending)));
-		$current = array_map('intval', array_column(
-			$this->db->select('participant_id')->get_where('event_participants', array('event_id' => $event_id))->result_array(),
-			'participant_id'
-		));
+		$enrollment = $this->db->select('event_participants.participant_id, participants.deleted_at')
+			->from('event_participants')->join('participants', 'participants.id = event_participants.participant_id')
+			->where('event_participants.event_id', $event_id)->get()->result_array();
+		$current = array_map('intval', array_column($enrollment, 'participant_id'));
+		foreach ($enrollment as $row) {
+			if ($row['deleted_at'] !== NULL) $participant_ids[] = (int) $row['participant_id'];
+		}
 		$remove = array_values(array_diff($current, $participant_ids));
 		$add = array_values(array_diff($participant_ids, $current));
 		if ($remove) {

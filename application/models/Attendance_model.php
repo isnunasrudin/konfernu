@@ -30,7 +30,8 @@ class Attendance_model extends CI_Model
 				? 'Serial NFC HP belum terdaftar atau kartunya sudah dicabut. Daftarkan serialnya dari menu Partisipan.'
 				: 'Kartu atau QR tidak dikenal, sudah dicabut, atau tidak valid.');
 		}
-		$participant = $this->db->get_where('participants', array('id' => $credential['participant_id'], 'is_active' => 1))->row_array();
+		$participant = $this->db->query('SELECT * FROM participants WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE',
+			array($credential['participant_id']))->row_array();
 		if ( ! $participant) {
 			$this->db->trans_rollback();
 			return array('status' => 'inactive', 'message' => 'Partisipan ini tidak aktif.');

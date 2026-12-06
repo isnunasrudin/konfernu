@@ -14,9 +14,11 @@ class Partisipan extends MY_Controller
 	{
 		$search = trim((string) $this->input->get('q', TRUE));
 		$group_id = (int) $this->input->get('group_id');
+		$archived = $this->input->get('arsip') === '1';
 		$this->render('participants/index', array(
 			'title' => 'Partisipan',
-			'participants' => $this->Participant_model->all($search, $group_id),
+			'participants' => $this->Participant_model->all($search, $group_id, $archived),
+			'archived' => $archived,
 			'search' => $search,
 			'group_id' => $group_id,
 			'groups' => $this->Participant_model->groups()
@@ -283,15 +285,27 @@ class Partisipan extends MY_Controller
 		if ($this->input->method() !== 'post') {
 			show_404();
 		}
-		$record = $this->Participant_model->find((int) $id);
-		if ( ! $record) {
-			show_404();
-		}
-		$this->db->where('id', (int) $id)->update('participants', array(
-			'is_active' => $record['is_active'] ? 0 : 1,
-			'updated_at' => gmdate('Y-m-d H:i:s')
-		));
-		$this->session->set_flashdata('success', 'Status partisipan berhasil diperbarui.');
+		$saved = $this->Participant_model->toggle_active((int) $id);
+		$this->session->set_flashdata($saved ? 'success' : 'error', $saved ? 'Status partisipan berhasil diperbarui.' : 'Status tidak dapat diubah. Periksa status arsip partisipan.');
 		redirect('partisipan');
+	}
+
+	public function hapus($id)
+	{
+		$this->change_archive((int) $id, TRUE);
+	}
+
+	public function pulihkan($id)
+	{
+		$this->change_archive((int) $id, FALSE);
+	}
+
+	private function change_archive($id, $archived)
+	{
+		if ($this->input->method() !== 'post') show_404();
+		$saved = $this->Participant_model->set_archived($id, $archived);
+		$success = $archived ? 'Partisipan dipindahkan ke arsip.' : 'Partisipan dipulihkan. Aktifkan kembali jika akan digunakan untuk presensi.';
+		$this->session->set_flashdata($saved ? 'success' : 'error', $saved ? $success : 'Perubahan tidak dapat disimpan. Periksa status arsip partisipan.');
+		redirect($archived ? 'partisipan' : 'partisipan?arsip=1');
 	}
 }

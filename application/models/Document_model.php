@@ -51,6 +51,11 @@ class Document_model extends CI_Model
 			$this->db->trans_rollback();
 			return FALSE;
 		}
+		$participant = $this->db->query('SELECT id FROM participants WHERE id = ? AND deleted_at IS NULL FOR UPDATE', array((int) $data['participant_id']));
+		if ( ! $participant || ! $participant->num_rows()) {
+			$this->db->trans_rollback();
+			return FALSE;
+		}
 		$data['created_at'] = gmdate('Y-m-d H:i:s');
 		$this->db->insert('mandates', $data);
 		$id = (int) $this->db->insert_id();

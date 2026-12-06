@@ -3,11 +3,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Participant_model extends CI_Model
 {
-	public function all($search = '', $group_id = 0)
+	public function all($search = '', $group_id = 0, $archived = FALSE)
 	{
 		$this->db->select('participants.*, delegations.name AS delegation_name, groups.name AS group_name, card.id AS credential_id, card.nfc_uid, card.nfc_web_uid');
 		$this->db->select('card.qr_token_ciphertext IS NOT NULL AS can_print_qr', FALSE);
 		$this->db->from('participants');
+		$this->db->where($archived ? 'participants.deleted_at IS NOT NULL' : 'participants.deleted_at IS NULL', NULL, FALSE);
 		$this->db->join('groups', 'groups.id = participants.group_id');
 		$this->db->join('credentials AS card', "card.participant_id = participants.id AND card.is_active = 1 AND card.method = IF(participants.kind = 'guest', 'qr', 'nfc')", 'left', FALSE);
 		$this->db->join('delegations', 'delegations.id = participants.delegation_id', 'left');
@@ -30,15 +31,35 @@ class Participant_model extends CI_Model
 
 	public function find($id)
 	{
-		return $this->db->get_where('participants', array('id' => (int) $id))->row_array();
+		return $this->db->get_where('participants', array('id' => (int) $id, 'deleted_at' => NULL))->row_array();
 	}
 
 	public function save($data, $id = 0)
 	{
 		$data['updated_at'] = gmdate('Y-m-d H:i:s');
-		if ($id) return $this->db->where('id', $id)->update('participants', $data);
+		if ($id) {
+			return $this->db->where('id', $id)->where('deleted_at', NULL)->update('participants', $data)
+				&& ($this->db->affected_rows() > 0 || $this->find($id));
+		}
 		$data['created_at'] = $data['updated_at'];
 		return $this->db->insert('participants', $data);
+	}
+
+	public function toggle_active($id)
+	{
+		return $this->db->where('id', (int) $id)->where('deleted_at', NULL)
+			->set('is_active', '1 - is_active', FALSE)
+			->update('participants', array('updated_at' => gmdate('Y-m-d H:i:s')))
+			&& $this->db->affected_rows() === 1;
+	}
+
+	public function set_archived($id, $archived)
+	{
+		$now = gmdate('Y-m-d H:i:s');
+		return $this->db->where('id', (int) $id)
+			->where($archived ? 'deleted_at IS NULL' : 'deleted_at IS NOT NULL', NULL, FALSE)
+			->update('participants', array('deleted_at' => $archived ? $now : NULL, 'is_active' => 0, 'updated_at' => $now))
+			&& $this->db->affected_rows() === 1;
 	}
 
 	public function create_guest_with_qr($data, $created_by)

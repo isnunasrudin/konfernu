@@ -31,7 +31,7 @@ class Mandat extends MY_Controller
 				$event_ids = $this->input->post('event_ids');
 				$event_ids = is_array($event_ids) ? array_map('intval', $event_ids) : array();
 				$valid_events = array_map('intval', array_column($this->Document_model->events(), 'id'));
-				if ( ! $participant || $participant['kind'] !== 'participant' || ! $participant['delegation_id'] || ! $event_ids || array_diff($event_ids, $valid_events)) {
+				if ( ! $participant || $participant['deleted_at'] !== NULL || $participant['kind'] !== 'participant' || ! $participant['delegation_id'] || ! $event_ids || array_diff($event_ids, $valid_events)) {
 					$error = 'Pilih peserta dan minimal satu kegiatan yang valid. Peserta harus terhubung ke delegasi.';
 				} else {
 					$file = $this->private_documents->upload('document', 'mandates');

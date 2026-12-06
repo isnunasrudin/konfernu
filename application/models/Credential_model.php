@@ -14,7 +14,7 @@ class Credential_model extends CI_Model
 
 	public function participant($id)
 	{
-		return $this->db->get_where('participants', array('id' => (int) $id))->row_array();
+		return $this->db->get_where('participants', array('id' => (int) $id, 'deleted_at' => NULL))->row_array();
 	}
 
 	public function active_nfc($participant_id)
@@ -63,7 +63,7 @@ class Credential_model extends CI_Model
 			array((int) $participant_id)
 		)->row_array();
 		$allowed_kinds = $method === 'nfc' ? array('participant', 'committee') : array('guest');
-		if ( ! $participant || ( ! $allow_inactive && ! $participant['is_active'])
+		if ( ! $participant || $participant['deleted_at'] !== NULL || ( ! $allow_inactive && ! $participant['is_active'])
 			|| ! in_array($participant['kind'], $allowed_kinds, TRUE)) {
 			$this->db->trans_rollback();
 			return FALSE;
@@ -132,7 +132,8 @@ class Credential_model extends CI_Model
 		return $this->db->select('credentials.*, participants.name AS participant_name, participants.title, participants.delegation_id, delegations.name AS delegation_name')
 			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
-			->where('credentials.id', (int) $id)->where('credentials.method', 'nfc')->get()->row_array();
+			->where('credentials.id', (int) $id)->where('credentials.method', 'nfc')
+			->where('participants.deleted_at', NULL)->get()->row_array();
 	}
 
 	public function public_by_hash($hash)
