@@ -9,9 +9,12 @@
 				<form id="scan-form" data-event-id="<?= (int) $event['id'] ?>">
 					<?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
 					<label class="mb-2 block text-sm font-bold" for="scan-code">Tap kartu atau pindai QR</label>
-					<div class="flex flex-col gap-3 sm:flex-row"><input class="min-h-14 w-full min-w-0 flex-1 rounded-xl border border-[var(--line)] px-4 font-mono text-lg tracking-wider outline-none focus:border-[var(--focus)] focus:ring-4 focus:ring-green-900/10" id="scan-code" name="code" autocomplete="off" autofocus placeholder="Kolom siap menerima pemindaian" required><button class="min-h-14 rounded-xl bg-[var(--brand)] px-7 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit"><i class="fa-solid fa-arrow-right-to-bracket mr-2" aria-hidden="true"></i>Proses</button></div>
+					<div class="flex flex-col gap-3 sm:flex-row"><input class="min-h-14 w-full min-w-0 flex-1 rounded-xl border border-[var(--line)] px-4 font-mono text-lg tracking-wider outline-none focus:border-[var(--focus)] focus:ring-4 focus:ring-green-900/10" id="scan-code" name="code" autocomplete="off" placeholder="Kolom siap menerima pemindaian" required><button class="min-h-14 rounded-xl bg-[var(--brand)] px-7 text-sm font-bold text-white hover:bg-[var(--brand-strong)]" type="submit"><i class="fa-solid fa-arrow-right-to-bracket mr-2" aria-hidden="true"></i>Proses</button></div>
 					<p class="mt-3 text-xs text-[var(--muted)]">Reader bekerja seperti keyboard. Tekan Enter jika reader tidak mengirim Enter otomatis.</p>
 				</form>
+				<?php $this->load->view('credentials/web_nfc', array(
+					'unavailable_reason' => $event['is_open'] ? '' : 'Buka presensi kegiatan ini untuk menggunakan NFC HP.'
+				)); ?>
 				<div id="scan-result" class="mt-6 hidden rounded-2xl p-5" role="status" aria-live="polite"></div>
 				<div id="mandate-confirm" class="mt-4 hidden rounded-2xl border border-[#e6ddbf] bg-[#fffaf0] p-5" role="group" aria-labelledby="mandate-title"></div>
 			</div>
@@ -108,12 +111,12 @@
 		console.info('[Konfernu:operator] scan response received', { httpStatus: response.status, status: data.status, eventId: form.dataset.eventId });
 		return data;
 	};
-	form.addEventListener('submit', async function (event) {
-		event.preventDefault();
-		const code = codeInput.value.trim();
+	const processScan = async function (code, fromPhone) {
 		if (!code) return;
 		console.info('[Konfernu:operator] scan submitted', { eventId: form.dataset.eventId, codeLength: code.length, confirmMandate: false });
 		const button = form.querySelector('button[type="submit"]');
+		if (button.disabled || (fromPhone && pendingMandate)) return;
+		pendingMandate = null;
 		button.disabled = true;
 		button.textContent = 'Memeriksa…';
 		confirmation.classList.add('hidden');
@@ -123,10 +126,16 @@
 				pendingMandate = response;
 				result.classList.add('hidden');
 				confirmation.classList.remove('hidden');
-				confirmation.innerHTML = '<h3 class="font-bold" id="mandate-title">Kehadiran melalui mandat</h3><p class="mt-2 text-sm">Kartu milik <strong>' + escapeHtml(response.participant_name) + '</strong>. Penerima mandat <strong>' + escapeHtml(response.representative_name) + '</strong>' + (response.representative_title ? ' · ' + escapeHtml(response.representative_title) : '') + '.</p><button class="mt-4 min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" id="confirm-mandate" type="button">Konfirmasi hadir melalui mandat</button>';
+				confirmation.innerHTML = '<h3 class="font-bold" id="mandate-title">Kehadiran melalui mandat</h3><p class="mt-2 text-sm">Kartu milik <strong>' + escapeHtml(response.participant_name) + '</strong>. Penerima mandat <strong>' + escapeHtml(response.representative_name) + '</strong>' + (response.representative_title ? ' · ' + escapeHtml(response.representative_title) : '') + '.</p><button class="mt-4 min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" id="confirm-mandate" type="button">Konfirmasi hadir melalui mandat</button> <button class="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold" id="cancel-mandate" type="button">Batal</button>';
+				document.getElementById('cancel-mandate').addEventListener('click', function () {
+					pendingMandate = null;
+					confirmation.classList.add('hidden');
+					if (!fromPhone) codeInput.focus();
+				});
 				document.getElementById('confirm-mandate').addEventListener('click', async function () {
 					this.disabled = true;
 					this.textContent = 'Mencatat…';
+					document.getElementById('cancel-mandate').disabled = true;
 					try {
 						const confirmed = await sendScan(pendingMandate.code, true);
 						setResult(confirmed.status, confirmed.message, confirmed);
@@ -136,7 +145,7 @@
 				}
 					confirmation.classList.add('hidden');
 					pendingMandate = null;
-					codeInput.focus();
+					if (!fromPhone) codeInput.focus();
 				});
 			} else {
 				pendingMandate = null;
@@ -149,8 +158,15 @@
 			codeInput.value = '';
 			button.disabled = false;
 			button.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket mr-2" aria-hidden="true"></i>Proses';
-			if (!pendingMandate) codeInput.focus();
+			if (!pendingMandate && !fromPhone) codeInput.focus();
 		}
+	};
+	form.addEventListener('submit', function (event) {
+		event.preventDefault();
+		processScan(codeInput.value.trim(), false);
+	});
+	document.addEventListener('web-nfc-read', function (event) {
+		processScan('NFC:' + event.detail.uid, true);
 	});
 	eventSelect.addEventListener('change', function () {
 		const url = new URL(window.location.href);
@@ -158,7 +174,8 @@
 		window.location.href = url.toString();
 	});
 	if (channel) channel.postMessage({ type: 'operator-ready' });
-	codeInput.focus();
+	if (window.matchMedia('(pointer: fine)').matches) codeInput.focus();
 }());
 </script>
+<script src="<?= base_url('assets/js/web-nfc.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/web-nfc.js') ?>" defer></script>
 <?php endif; ?>

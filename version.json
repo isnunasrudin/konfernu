@@ -1,7 +1,7 @@
 {
-  "version": "1.11.3",
+  "version": "1.12.1",
   "min_php": "7.4",
   "notes": [
-    "Sidebar admin di perangkat mobile menggunakan menu geser dengan navigasi vertikal."
+    "Tombol NFC HP tetap terlihat di Sirkulasi ketika presensi kegiatan ditutup."
   ]
 }

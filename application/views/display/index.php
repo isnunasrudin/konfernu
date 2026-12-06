@@ -34,7 +34,6 @@
 			<h1 id="welcome-name" class="display-person-name"></h1>
 			<p id="welcome-details" class="display-person-details"></p>
 			<p id="welcome-mandate" class="display-mandate" hidden><i class="fa-solid fa-file-signature" aria-hidden="true"></i><span></span></p>
-			<p id="welcome-queue" class="display-queue" hidden></p>
 		</article>
 	</div>
 
@@ -59,8 +58,8 @@
 	const stationId = root.dataset.stationId;
 	const channelName = 'konfernu-monitor-' + stationId;
 	const channel = new BroadcastChannel(channelName);
-	const queue = [];
-	let playing = false;
+	let hideTimer;
+	let presentationFrame;
 	const idle = document.getElementById('display-idle');
 	const card = document.getElementById('welcome-card');
 	const eventName = document.getElementById('welcome-event');
@@ -68,7 +67,6 @@
 	const personName = document.getElementById('welcome-name');
 	const details = document.getElementById('welcome-details');
 	const mandate = document.getElementById('welcome-mandate');
-	const queueLabel = document.getElementById('welcome-queue');
 	const displayDuration = <?= (int) $duration_ms ?>;
 	console.info('[Konfernu:display] initialized', { origin: window.location.origin, stationId: stationId, channel: channelName, displayDurationMs: displayDuration });
 
@@ -79,16 +77,10 @@
 			console.error('[Konfernu:display] failed to announce readiness', error);
 		}
 	};
-	const updateQueueLabel = function () {
-		const waiting = queue.length;
-		queueLabel.hidden = waiting === 0;
-		queueLabel.textContent = waiting === 1 ? '1 sambutan berikutnya' : waiting + ' sambutan berikutnya';
-	};
-	const showNext = function () {
-		if (playing || !queue.length) return;
-		playing = true;
-		const item = queue.shift();
-		console.info('[Konfernu:display] showing attendance', { attendanceId: item.attendance_id, eventId: item.event_id, stationId: stationId, queuedRemaining: queue.length });
+	const showAttendance = function (item) {
+		window.clearTimeout(hideTimer);
+		window.cancelAnimationFrame(presentationFrame);
+		console.info('[Konfernu:display] showing attendance', { attendanceId: item.attendance_id, eventId: item.event_id, stationId: stationId });
 		idle.hidden = true;
 		card.hidden = false;
 		card.classList.remove('display-arrival');
@@ -109,8 +101,7 @@
 		} else {
 			mandate.hidden = true;
 		}
-		updateQueueLabel();
-		window.requestAnimationFrame(function () {
+		presentationFrame = window.requestAnimationFrame(function () {
 			const style = window.getComputedStyle(card);
 			const bounds = card.getBoundingClientRect();
 			const presentation = {
@@ -125,14 +116,10 @@
 			else if (presentation.animationName === 'none') console.error('[Konfernu:display] attendance card is visible but its entrance animation is missing', presentation);
 			else console.info('[Konfernu:display] presentation state', presentation);
 		});
-		window.setTimeout(function () {
-			playing = false;
-			if (queue.length) showNext();
-			else {
-				card.hidden = true;
-				card.classList.remove('display-arrival');
-				idle.hidden = false;
-			}
+		hideTimer = window.setTimeout(function () {
+			card.hidden = true;
+			card.classList.remove('display-arrival');
+			idle.hidden = false;
 		}, displayDuration);
 	};
 
@@ -157,10 +144,8 @@
 			});
 			return;
 		}
-		queue.push(payload);
-		console.info('[Konfernu:display] attendance received', { attendanceId: payload.attendance_id, eventId: payload.event_id, stationId: stationId, queued: queue.length });
-		updateQueueLabel();
-		showNext();
+		console.info('[Konfernu:display] attendance received', { attendanceId: payload.attendance_id, eventId: payload.event_id, stationId: stationId });
+		showAttendance(payload);
 		channel.postMessage({ type: 'attendance-received', message_id: data.message_id, attendance_id: payload.attendance_id, event_id: payload.event_id, station_id: stationId });
 		console.info('[Konfernu:display] receipt acknowledgment sent', { attendanceId: payload.attendance_id, eventId: payload.event_id, stationId: stationId });
 	};

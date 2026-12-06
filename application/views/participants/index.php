@@ -37,7 +37,7 @@
 						<?php $is_nfc = $person['kind'] !== 'guest'; $credential_id = (int) $person['credential_id']; ?>
 						<p class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold <?= $credential_id ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-[var(--surface-muted)] text-[var(--muted)]' ?>">
 							<i class="fa-solid <?= $is_nfc ? 'fa-id-card' : 'fa-qrcode' ?>" aria-hidden="true"></i>
-							<?= $is_nfc ? ($credential_id ? 'UID ' . html_escape($person['nfc_uid']) : 'Belum ada kartu NFC') : ($credential_id ? 'QR aktif' : 'Belum ada QR') ?>
+							<?= $is_nfc ? ($credential_id ? 'UID ' . html_escape($person['nfc_uid'] ?? $person['nfc_web_uid']) : 'Belum ada kartu NFC') : ($credential_id ? 'QR aktif' : 'Belum ada QR') ?>
 						</p>
 					</td>
 					<td class="px-5 py-4 text-right">

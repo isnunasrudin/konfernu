@@ -26,7 +26,9 @@ class Attendance_model extends CI_Model
 		$credential = $this->credential($code);
 		if ( ! $credential) {
 			$this->db->trans_rollback();
-			return array('status' => 'unknown', 'message' => 'Kartu atau QR tidak dikenal, sudah dicabut, atau tidak valid.');
+			return array('status' => 'unknown', 'message' => strpos($code, 'NFC:') === 0
+				? 'Serial NFC HP belum terdaftar atau kartunya sudah dicabut. Daftarkan serialnya dari menu Partisipan.'
+				: 'Kartu atau QR tidak dikenal, sudah dicabut, atau tidak valid.');
 		}
 		$participant = $this->db->get_where('participants', array('id' => $credential['participant_id'], 'is_active' => 1))->row_array();
 		if ( ! $participant) {
@@ -118,6 +120,11 @@ class Attendance_model extends CI_Model
 	{
 		if (strpos($code, 'KNU-GUEST-') === 0) {
 			return $this->db->get_where('credentials', array('qr_token_hash' => hash('sha256', substr($code, 10)), 'method' => 'qr', 'is_active' => 1))->row_array();
+		}
+		if (strpos($code, 'NFC:') === 0) {
+			$this->load->helper('nfc');
+			$uid = nfc_web_uid(substr($code, 4));
+			return $uid ? $this->db->get_where('credentials', array('nfc_web_uid' => $uid, 'method' => 'nfc', 'is_active' => 1))->row_array() : FALSE;
 		}
 		if ( ! preg_match('/^[0-9]{1,64}$/D', $code)) return FALSE;
 		return $this->db->get_where('credentials', array('nfc_uid' => $code, 'method' => 'nfc', 'is_active' => 1))->row_array();

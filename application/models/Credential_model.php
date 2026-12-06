@@ -17,10 +17,17 @@ class Credential_model extends CI_Model
 		return $this->db->get_where('participants', array('id' => (int) $id))->row_array();
 	}
 
-	public function register_nfc($participant_id, $uid, $created_by)
+	public function active_nfc($participant_id)
 	{
+		return $this->db->get_where('credentials', array('participant_id' => (int) $participant_id, 'method' => 'nfc', 'is_active' => 1))->row_array();
+	}
+
+	public function register_nfc($participant_id, $uid, $created_by, $web_uid = NULL)
+	{
+		if ($uid === NULL && $web_uid === NULL) return FALSE;
 		return $this->replace($participant_id, 'nfc', array(
 			'nfc_uid' => $uid,
+			'nfc_web_uid' => $web_uid,
 			'qr_token_hash' => NULL,
 			'created_by' => $created_by
 		));
@@ -49,10 +56,31 @@ class Credential_model extends CI_Model
 		}
 
 		if ($method === 'nfc') {
-			$existing = $this->db->get_where('credentials', array('nfc_uid' => $credential['nfc_uid']))->row_array();
-			if ($existing) {
-				$this->db->trans_rollback();
-				return (int) $existing['participant_id'] === (int) $participant_id && (int) $existing['is_active'] === 1;
+			$this->db->from('credentials')->where('method', 'nfc')->group_start();
+			foreach (array('nfc_uid', 'nfc_web_uid') as $column) {
+				if ($credential[$column] !== NULL) $this->db->or_where($column, $credential[$column]);
+			}
+			$matches = $this->db->group_end()->get()->result_array();
+			if ($matches) {
+				$existing = $matches[0];
+				if (count($matches) !== 1 || (int) $existing['participant_id'] !== (int) $participant_id || ! $existing['is_active']) {
+					$this->db->trans_rollback();
+					return FALSE;
+				}
+				$changes = array();
+				foreach (array('nfc_uid', 'nfc_web_uid') as $column) {
+					if ($credential[$column] === NULL || $existing[$column] === $credential[$column]) continue;
+					if ($existing[$column] !== NULL) {
+						$this->db->trans_rollback();
+						return FALSE;
+					}
+					$changes[$column] = $credential[$column];
+				}
+				if ($changes && ! $this->db->where('id', $existing['id'])->where('is_active', 1)->update('credentials', $changes)) {
+					$this->db->trans_rollback();
+					return FALSE;
+				}
+				return $this->db->trans_commit();
 			}
 		}
 

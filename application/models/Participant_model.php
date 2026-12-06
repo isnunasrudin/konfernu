@@ -5,7 +5,7 @@ class Participant_model extends CI_Model
 {
 	public function all($search = '', $group_id = 0)
 	{
-		$this->db->select('participants.*, delegations.name AS delegation_name, groups.name AS group_name, card.id AS credential_id, card.nfc_uid');
+		$this->db->select('participants.*, delegations.name AS delegation_name, groups.name AS group_name, card.id AS credential_id, card.nfc_uid, card.nfc_web_uid');
 		$this->db->from('participants');
 		$this->db->join('groups', 'groups.id = participants.group_id');
 		$this->db->join('credentials AS card', "card.participant_id = participants.id AND card.is_active = 1 AND card.method = IF(participants.kind = 'guest', 'qr', 'nfc')", 'left', FALSE);
@@ -18,6 +18,7 @@ class Participant_model extends CI_Model
 				->or_like('delegations.name', $search)
 				->or_like('groups.name', $search)
 				->or_like('card.nfc_uid', $search)
+				->or_like('card.nfc_web_uid', $search)
 				->group_end();
 		}
 		if ($group_id > 0) {

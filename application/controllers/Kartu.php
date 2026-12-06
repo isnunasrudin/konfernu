@@ -24,20 +24,30 @@ class Kartu extends MY_Controller
 		}
 
 		$error = NULL;
+		$active = $this->Credential_model->active_nfc($participant['id']);
+		$this->load->helper('nfc');
 		if ($this->input->method() === 'post') {
-			$this->form_validation->set_rules('uid', 'Serial ID NFC', 'required|trim|max_length[64]|regex_match[/^[0-9]+$/]');
+			$this->form_validation->set_rules('uid', 'Serial ID reader USB', 'trim|max_length[64]|regex_match[/^[0-9]+$/]');
+			$web_serial = $this->input->post('web_uid');
+			$web_uid = nfc_web_uid($web_serial);
 			if ($this->form_validation->run()) {
-				$uid = trim((string) $this->input->post('uid', TRUE));
-				if ($this->Credential_model->register_nfc($participant['id'], $uid, $this->current_user['id'])) {
+				$uid = trim((string) $this->input->post('uid'));
+				if ($web_serial !== NULL && $web_serial !== '' && ! $web_uid) {
+					$error = 'Serial NFC dari HP tidak valid.';
+				} elseif ($uid === '' && ! $web_uid) {
+					$error = 'Pindai kartu dengan reader USB atau NFC HP.';
+				} elseif ($this->Credential_model->register_nfc($participant['id'], $uid === '' ? NULL : $uid, $this->current_user['id'], $web_uid)) {
 					$this->session->set_flashdata('success', 'Kartu NFC berhasil didaftarkan.');
 					redirect('partisipan');
+				} else {
+					$error = 'Serial sudah digunakan kartu lain atau kedua serial tidak cocok dengan pasangan yang tersimpan.';
 				}
-				$error = 'Kartu tidak dapat didaftarkan. Pastikan UID belum aktif pada partisipan lain.';
 			}
 		}
 		$this->render('credentials/nfc', array(
 			'title' => 'Daftarkan kartu NFC',
 			'participant' => $participant,
+			'active' => $active,
 			'error' => $error
 		));
 	}
