@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "min_php": "7.4",
   "notes": [
     "Perbaikan routing Apache untuk membuka halaman login dan rute aplikasi tanpa index.php."
