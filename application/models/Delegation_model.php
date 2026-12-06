@@ -3,13 +3,20 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Delegation_model extends CI_Model
 {
-	public function all()
+	public function count_all()
 	{
-		return $this->db->select('delegations.*, COUNT(participants.id) AS participant_count')
+		return (int) $this->db->count_all('delegations');
+	}
+
+	public function page($limit, $offset)
+	{
+		return $this->db->select('delegations.id, delegations.name')
+			->select('(SELECT COUNT(*) FROM participants WHERE participants.delegation_id = delegations.id AND participants.is_active = 1) AS participant_count', FALSE)
+			->select('(SELECT MAX(id) FROM delegation_sks WHERE delegation_sks.delegation_id = delegations.id AND delegation_sks.is_active = 1) AS sk_id', FALSE)
 			->from('delegations')
-			->join('participants', 'participants.delegation_id = delegations.id AND participants.is_active = 1', 'left')
-			->group_by('delegations.id')
 			->order_by('delegations.name', 'ASC')
+			->order_by('delegations.id', 'ASC')
+			->limit($limit, $offset)
 			->get()->result_array();
 	}
 

@@ -24,9 +24,18 @@ class Delegasi extends MY_Controller
 				$error = 'Delegasi tidak dapat disimpan.';
 			}
 		}
+		$per_page = 15;
+		$total = $this->Delegation_model->count_all();
+		$page_count = max(1, (int) ceil($total / $per_page));
+		$page = min($page_count, max(1, (int) $this->input->get('page')));
+		$offset = ($page - 1) * $per_page;
 		$this->render('delegations/index', array(
 			'title' => 'Delegasi',
-			'delegations' => $this->Delegation_model->all(),
+			'delegations' => $this->Delegation_model->page($per_page, $offset),
+			'total' => $total,
+			'page_count' => $page_count,
+			'page' => $page,
+			'offset' => $offset,
 			'error' => $error
 		));
 	}
