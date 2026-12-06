@@ -33,24 +33,38 @@ class Credential_model extends CI_Model
 		));
 	}
 
-	public function issue_qr($participant_id, $token_hash, $created_by)
+	public function issue_qr($participant_id, $created_by, $allow_inactive = FALSE)
 	{
+		$this->load->model('Settings_model');
+		$token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 		return $this->replace($participant_id, 'qr', array(
 			'nfc_uid' => NULL,
-			'qr_token_hash' => $token_hash,
+			'qr_token_hash' => hash('sha256', $token),
+			'qr_token_ciphertext' => $this->Settings_model->encrypt_value($token),
 			'created_by' => $created_by
-		));
+		), $allow_inactive);
 	}
 
-	private function replace($participant_id, $method, $credential)
+	public function printable_qr($participant_id)
+	{
+		return $this->db->select('credentials.qr_token_ciphertext, participants.name')
+			->from('credentials')->join('participants', 'participants.id = credentials.participant_id')
+			->where('participants.id', (int) $participant_id)->where('participants.kind', 'guest')
+			->where('participants.is_active', 1)->where('credentials.method', 'qr')->where('credentials.is_active', 1)
+			->where('credentials.qr_token_ciphertext IS NOT NULL', NULL, FALSE)
+			->get()->row_array();
+	}
+
+	private function replace($participant_id, $method, $credential, $allow_inactive = FALSE)
 	{
 		$this->db->trans_begin();
 		$participant = $this->db->query(
-			'SELECT * FROM `participants` WHERE `id` = ? AND `is_active` = 1 FOR UPDATE',
+			'SELECT * FROM `participants` WHERE `id` = ? FOR UPDATE',
 			array((int) $participant_id)
 		)->row_array();
 		$allowed_kinds = $method === 'nfc' ? array('participant', 'committee') : array('guest');
-		if ( ! $participant || ! in_array($participant['kind'], $allowed_kinds, TRUE)) {
+		if ( ! $participant || ( ! $allow_inactive && ! $participant['is_active'])
+			|| ! in_array($participant['kind'], $allowed_kinds, TRUE)) {
 			$this->db->trans_rollback();
 			return FALSE;
 		}
@@ -101,8 +115,9 @@ class Credential_model extends CI_Model
 			$this->db->trans_rollback();
 			return FALSE;
 		}
-		$this->db->trans_commit();
-		return TRUE;
+		if ($this->db->trans_commit()) return TRUE;
+		$this->db->trans_rollback();
+		return FALSE;
 	}
 
 	public function revoke($id)

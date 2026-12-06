@@ -86,8 +86,14 @@ class Partisipan extends MY_Controller
 						}
 					}
 					if ($error === NULL) {
-						if ($this->Participant_model->save($data, $id)) {
-							$this->session->set_flashdata('success', 'Data partisipan berhasil disimpan.');
+						$issues_qr = ! $id && $kind === 'guest';
+						$saved = $issues_qr
+							? $this->Participant_model->create_guest_with_qr($data, $this->current_user['id'])
+							: $this->Participant_model->save($data, $id);
+						if ($saved) {
+							$this->session->set_flashdata('success', $issues_qr
+								? 'Undangan berhasil ditambahkan dan QR sudah diterbitkan.'
+								: 'Data partisipan berhasil disimpan.');
 							redirect('partisipan');
 						}
 						if ($photo && ($path = $this->private_documents->absolute_path($photo['path']))) unlink($path);

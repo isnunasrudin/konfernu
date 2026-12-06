@@ -1,7 +1,7 @@
 {
-  "version": "1.12.1",
+  "version": "1.13.0",
   "min_php": "7.4",
   "notes": [
-    "Tombol NFC HP tetap terlihat di Sirkulasi ketika presensi kegiatan ditutup."
+    "QR presensi otomatis diterbitkan untuk setiap undangan baru dan dapat dicetak ulang dari daftar Partisipan."
   ]
 }

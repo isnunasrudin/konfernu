@@ -65,6 +65,9 @@
 										<a href="<?= site_url('kartu/publik/' . $credential_id) ?>"><i class="fa-solid fa-link" aria-hidden="true"></i> Halaman publik / NDEF</a>
 									<?php endif; ?>
 								<?php elseif ($person['is_active']): ?>
+									<?php if ($person['can_print_qr']): ?>
+										<a href="<?= site_url('kartu/cetak_qr/' . (int) $person['id']) ?>"><i class="fa-solid fa-print" aria-hidden="true"></i> Cetak QR</a>
+									<?php endif; ?>
 									<?= form_open('kartu/qr/' . $person['id'], $credential_id ? array('onsubmit' => "return confirm('Terbitkan QR baru? QR sebelumnya tidak dapat digunakan lagi.')") : array()) ?>
 										<button type="submit"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> <?= $credential_id ? 'Terbitkan ulang QR' : 'Terbitkan QR' ?></button>
 									<?= form_close() ?>

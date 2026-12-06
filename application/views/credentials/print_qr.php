@@ -15,7 +15,7 @@
 				<div class="[&>canvas]:max-w-full [&>canvas]:h-auto [&>img]:max-w-full [&>img]:h-auto" id="qr-code" role="img" aria-label="QR presensi untuk <?= html_escape($issued['name']) ?>"></div>
 			</div>
 			<p class="mt-4 text-sm text-[var(--muted)]">Tunjukkan QR ini kepada petugas presensi.</p>
-			<p class="mt-3 text-sm text-[var(--danger)]" id="qr-error" role="alert" hidden>Gambar QR gagal dimuat. Periksa koneksi, lalu terbitkan ulang dari daftar Partisipan.</p>
+			<p class="mt-3 text-sm text-[var(--danger)]" id="qr-error" role="alert" hidden>Gambar QR gagal dimuat. Periksa koneksi, lalu muat ulang halaman ini.</p>
 		</div>
 	</section>
 </main>

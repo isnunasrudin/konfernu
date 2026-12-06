@@ -62,29 +62,31 @@ class Kartu extends MY_Controller
 			show_404();
 		}
 
-		$token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-		if ( ! $this->Credential_model->issue_qr($participant['id'], hash('sha256', $token), $this->current_user['id'])) {
+		try {
+			$issued = $this->Credential_model->issue_qr($participant['id'], $this->current_user['id']);
+		} catch (RuntimeException $exception) {
+			$issued = FALSE;
+		}
+		if ( ! $issued) {
 			$this->session->set_flashdata('error', 'QR tidak dapat diterbitkan. Pastikan tamu undangan masih aktif.');
 			redirect('partisipan');
 		}
-		$this->session->set_userdata('qr_print_once', array(
-			'participant_id' => (int) $participant['id'],
-			'name' => $participant['name'],
-			'token' => 'KNU-GUEST-' . $token
-		));
-		redirect('kartu/cetak_qr');
+		redirect('kartu/cetak_qr/' . (int) $participant['id']);
 	}
 
-	public function cetak_qr()
+	public function cetak_qr($participant_id = 0)
 	{
-		$issued = $this->session->userdata('qr_print_once');
-		if ( ! $issued) {
-			redirect('partisipan');
+		$credential = $this->Credential_model->printable_qr((int) $participant_id);
+		if ( ! $credential) show_404();
+		try {
+			$token = $this->Settings_model->decrypt_value($credential['qr_token_ciphertext']);
+		} catch (RuntimeException $exception) {
+			show_error('QR tidak dapat dibuka. Terbitkan ulang QR dari daftar Partisipan.', 500);
 		}
-		$this->session->unset_userdata('qr_print_once');
+		$this->output->set_header('Cache-Control: private, no-store');
 		$this->render('credentials/print_qr', array(
 			'title' => 'Cetak QR tamu',
-			'issued' => $issued
+			'issued' => array('name' => $credential['name'], 'token' => 'KNU-GUEST-' . $token)
 		), 'print');
 	}
 

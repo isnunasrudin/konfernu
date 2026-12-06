@@ -6,6 +6,7 @@ class Participant_model extends CI_Model
 	public function all($search = '', $group_id = 0)
 	{
 		$this->db->select('participants.*, delegations.name AS delegation_name, groups.name AS group_name, card.id AS credential_id, card.nfc_uid, card.nfc_web_uid');
+		$this->db->select('card.qr_token_ciphertext IS NOT NULL AS can_print_qr', FALSE);
 		$this->db->from('participants');
 		$this->db->join('groups', 'groups.id = participants.group_id');
 		$this->db->join('credentials AS card', "card.participant_id = participants.id AND card.is_active = 1 AND card.method = IF(participants.kind = 'guest', 'qr', 'nfc')", 'left', FALSE);
@@ -38,6 +39,22 @@ class Participant_model extends CI_Model
 		if ($id) return $this->db->where('id', $id)->update('participants', $data);
 		$data['created_at'] = $data['updated_at'];
 		return $this->db->insert('participants', $data);
+	}
+
+	public function create_guest_with_qr($data, $created_by)
+	{
+		$this->load->model('Credential_model');
+		$this->db->trans_begin();
+		try {
+			if ($this->save($data) && $this->Credential_model->issue_qr($this->db->insert_id(), $created_by, TRUE)
+				&& $this->db->trans_status() && $this->db->trans_commit()) {
+				return TRUE;
+			}
+		} catch (RuntimeException $exception) {
+			log_message('error', 'Penerbitan otomatis QR undangan gagal.');
+		}
+		$this->db->trans_rollback();
+		return FALSE;
 	}
 
 	public function add_delegation_batch($delegation_id, $group_id, $people)
