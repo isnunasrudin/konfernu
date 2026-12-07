@@ -117,41 +117,35 @@
 		previewError.hidden = false;
 	});
 
-	const shortenName = function (name, limit) {
-		const length = function (value) { return Array.from(value).length; };
-		if (!limit || length(name) <= limit) return name;
-
-		const words = name.trim().split(/\s+/u).filter(Boolean);
-		if (!words.length) return '';
-		let shortened = words.join(' ');
-		if (length(shortened) <= limit) return shortened;
-
-		for (let index = words.length - 1; index > 0; index--) {
-			words[index] = Array.from(words[index])[0] + '.';
-			shortened = words.join(' ');
-			if (length(shortened) <= limit) return shortened;
-		}
-		while (words.length > 1) {
-			words.pop();
-			shortened = words.join(' ');
-			if (length(shortened) <= limit) return shortened;
-		}
-		const first = Array.from(words[0]);
-		return limit === 1 ? first[0] : first.slice(0, limit - 1).join('') + '…';
-	};
+	const lorem = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ';
 
 	editor.querySelectorAll('[data-id-layer]').forEach(function (layer) {
 		const panel = editor.querySelector('[data-id-field="' + layer.dataset.idLayer + '"]');
 		const input = function (property) { return panel.querySelector('[data-prop="' + property + '"]'); };
-		const limit = input('max_chars');
-		if (limit) {
+		const openPanel = function () { panel.open = true; };
+		layer.addEventListener('focus', openPanel);
+		layer.addEventListener('click', function () {
+			if (!workspace.hasAttribute('data-pan-mode')) openPanel();
+		});
+		const preview = input('preview_text');
+		if (preview) {
+			const limit = input('max_chars');
 			const label = layer.querySelector('[data-id-layer-text]');
-			const fullName = label.textContent;
-			const updateName = function () {
-				if (limit.validity.valid) label.textContent = shortenName(fullName, Number(limit.value));
+			const updatePreview = function () {
+				const length = limit && limit.validity.valid ? Number(limit.value) : 0;
+				const custom = preview.value.trim();
+				if (!length) {
+					label.textContent = custom || label.dataset.defaultSample;
+				} else if (custom) {
+					label.textContent = Array.from(custom).slice(0, length).join('').trimEnd();
+				} else {
+					const sample = lorem.repeat(Math.ceil(length / lorem.length)).slice(0, length);
+					label.textContent = sample.replace(/ $/, '.');
+				}
 			};
-			limit.addEventListener('input', updateName);
-			updateName();
+			preview.addEventListener('input', updatePreview);
+			if (limit) limit.addEventListener('input', updatePreview);
+			updatePreview();
 		}
 		const updateLayer = function () {
 			layer.hidden = !input('enabled').checked;
@@ -175,7 +169,7 @@
 			field.value = Math.max(Number(field.min), Math.min(Number(field.max), position)).toFixed(2);
 		};
 		layer.addEventListener('pointerdown', function (event) {
-			if (!event.isPrimary || event.button !== 0) return;
+			if (!event.isPrimary || event.button !== 0 || workspace.hasAttribute('data-pan-mode')) return;
 			const bounds = canvas.getBoundingClientRect();
 			if (!bounds.width || !bounds.height) return;
 

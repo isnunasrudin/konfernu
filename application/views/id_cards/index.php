@@ -27,10 +27,11 @@
 				<div class="id-card-canvas" id="id-card-canvas">
 					<img class="id-card-frame" id="id-card-frame" <?php if ($template['frame']): ?>src="<?= site_url('id_card/frame/' . (int) $group['id']) ?>"<?php endif; ?> alt="" draggable="false">
 					<?php foreach ($template['fields'] as $key => $field): ?>
-						<button class="id-card-layer id-card-drag-label<?= $key === 'photo' ? ' id-card-photo' : '' ?>" type="button" data-id-layer="<?= $key ?>" data-card-align="<?= html_escape($field['align']) ?>" aria-label="Geser <?= html_escape($field['label']) ?>"
+						<?php $preview_text = $field['preview_text'] ?? ''; ?>
+						<button class="id-card-layer id-card-drag-label<?= $key === 'photo' ? ' id-card-photo' : '' ?>" type="button" data-id-layer="<?= $key ?>" data-card-align="<?= html_escape($field['align']) ?>" aria-label="Atur <?= html_escape($field['label']) ?>" aria-controls="id-card-field-<?= $key ?>"
 							style="--card-x:<?= (float) $field['x'] ?>%;--card-y:<?= (float) $field['y'] ?>%;--card-size:<?= (float) $field['size'] ?>cqw;--card-color:<?= html_escape($field['color']) ?>;--card-weight:<?= (int) $field['weight'] ?>"
 							<?= $field['enabled'] ? '' : 'hidden' ?>>
-							<span data-id-layer-text><?= html_escape($field['sample']) ?><?= $key === 'photo' ? ' 3:4' : '' ?></span>
+							<span data-id-layer-text data-default-sample="<?= html_escape($field['sample']) ?>"><?= html_escape($preview_text !== '' ? $preview_text : $field['sample']) ?><?= $key === 'photo' ? ' 3:4' : '' ?></span>
 							<?php foreach (array('nw' => array(-1, -1), 'n' => array(0, -1), 'ne' => array(1, -1), 'w' => array(-1, 0), 'e' => array(1, 0), 'sw' => array(-1, 1), 's' => array(0, 1), 'se' => array(1, 1)) as $direction => $axis): ?>
 								<span class="id-card-resize id-card-resize-<?= $direction ?>" data-resize-x="<?= $axis[0] ?>" data-resize-y="<?= $axis[1] ?>" aria-hidden="true"></span>
 							<?php endforeach; ?>
@@ -39,7 +40,7 @@
 				</div>
 			</div>
 		</div>
-		<p class="mt-4 text-sm text-[var(--muted)]">Gunakan Ctrl + scroll di kanvas untuk zoom. Tarik area kosong atau aktifkan Geser kanvas untuk menggeser tampilan. Pilih tulisan atau foto untuk menampilkan pegangan ukuran.</p>
+		<p class="mt-4 text-sm text-[var(--muted)]">Gunakan Ctrl + scroll di kanvas untuk zoom. Tarik area kosong atau aktifkan Geser kanvas untuk menggeser tampilan. Pilih tulisan atau foto untuk membuka propertinya dan menampilkan pegangan ukuran.</p>
 		<p class="mt-2 text-sm text-[var(--danger)]" id="id-card-preview-error" role="alert" hidden>Gambar tidak dapat ditampilkan. Pilih bingkai PNG atau JPG yang valid.</p>
 	</section>
 
@@ -53,10 +54,15 @@
 		</label>
 		<p class="text-xs text-[var(--muted)]">Tinggi cetak mengikuti rasio gambar bingkai.</p>
 		<?php foreach ($template['fields'] as $key => $field): ?>
-			<details class="rounded-xl border border-[var(--line)]" data-id-field="<?= $key ?>" <?= $key === 'name' ? 'open' : '' ?>>
+			<details class="rounded-xl border border-[var(--line)]" id="id-card-field-<?= $key ?>" data-id-field="<?= $key ?>" <?= $key === 'name' ? 'open' : '' ?>>
 				<summary class="cursor-pointer px-4 py-3 text-sm font-bold"><?= html_escape($field['label']) ?></summary>
 				<div class="grid grid-cols-2 gap-3 border-t border-[var(--line)] px-4 py-3 text-xs font-semibold">
 					<label class="col-span-2 flex items-center gap-2"><input name="fields[<?= $key ?>][enabled]" data-prop="enabled" type="checkbox" value="1" <?= $field['enabled'] ? 'checked' : '' ?>> Tampilkan <?= $key === 'photo' ? 'foto' : 'tulisan' ?></label>
+					<?php if ($key !== 'photo'): ?>
+						<label class="col-span-2 grid gap-1">Teks contoh
+							<input class="min-h-10 w-full rounded-lg border border-[var(--line)] px-2" type="text" name="fields[<?= $key ?>][preview_text]" data-prop="preview_text" maxlength="190" placeholder="<?= html_escape($field['sample']) ?>" value="<?= html_escape($field['preview_text'] ?? '') ?>">
+						</label>
+					<?php endif; ?>
 					<?php if ($key === 'name'): ?>
 						<label class="col-span-2 grid gap-1">Maksimal karakter nama
 							<input class="min-h-10 w-full rounded-lg border border-[var(--line)] px-2" type="number" name="fields[name][max_chars]" data-prop="max_chars" min="1" max="190" step="1" placeholder="Tanpa batas" value="<?= html_escape($field['max_chars'] ?? '') ?>">

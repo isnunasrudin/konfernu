@@ -5,10 +5,10 @@ class Id_card extends MY_Controller
 {
 	private $group;
 	private $fields = array(
-		'name' => array('label' => 'Nama', 'sample' => 'Muhammad Isnu Nasrudin', 'x' => 8, 'y' => 52, 'size' => 8, 'weight' => 700, 'enabled' => TRUE, 'max_chars' => NULL),
-		'title' => array('label' => 'Jabatan', 'sample' => 'Ketua', 'x' => 8, 'y' => 64, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
-		'delegation' => array('label' => 'Delegasi', 'sample' => 'MWC NU Trenggalek', 'x' => 8, 'y' => 72, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
-		'group' => array('label' => 'Klasifikasi', 'sample' => 'Peserta', 'x' => 8, 'y' => 82, 'size' => 4, 'weight' => 700, 'enabled' => FALSE)
+		'name' => array('label' => 'Nama', 'sample' => 'Lorem Ipsum Dolor', 'x' => 8, 'y' => 52, 'size' => 8, 'weight' => 700, 'enabled' => TRUE, 'max_chars' => NULL),
+		'title' => array('label' => 'Jabatan', 'sample' => 'Sit Amet', 'x' => 8, 'y' => 64, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
+		'delegation' => array('label' => 'Delegasi', 'sample' => 'Consectetur Adipiscing', 'x' => 8, 'y' => 72, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
+		'group' => array('label' => 'Klasifikasi', 'sample' => 'Elit', 'x' => 8, 'y' => 82, 'size' => 4, 'weight' => 700, 'enabled' => FALSE)
 	);
 
 	public function __construct()
@@ -132,14 +132,13 @@ class Id_card extends MY_Controller
 
 		if ($this->group['kind'] === 'guest') {
 			unset($this->fields['title'], $this->fields['delegation']);
-			$this->fields['address'] = array('label' => 'Alamat', 'sample' => 'Trenggalek, Jawa Timur',
+			$this->fields['address'] = array('label' => 'Alamat', 'sample' => 'Tempor Incididunt',
 				'x' => 8, 'y' => 65, 'size' => 5, 'weight' => 500, 'enabled' => TRUE);
 		}
 		if ($this->group['kind'] === 'committee') {
 			unset($this->fields['delegation']);
 			$this->fields = array('photo' => array('label' => 'Foto', 'sample' => 'Foto', 'x' => 35, 'y' => 16, 'size' => 30, 'weight' => 500, 'enabled' => TRUE)) + $this->fields;
 		}
-		$this->fields['group']['sample'] = $this->group['name'];
 		foreach ($this->fields as &$field) {
 			$field['color'] = '#102c30';
 			$field['align'] = 'left';
@@ -194,6 +193,11 @@ class Id_card extends MY_Controller
 			if ( ! is_string($input['color'] ?? NULL) || ! preg_match('/^#[0-9a-f]{6}$/iD', $input['color'])) {
 				return array('error' => 'Pilih warna teks yang valid.');
 			}
+			$preview_text = $input['preview_text'] ?? '';
+			if ( ! is_string($preview_text) || ! mb_check_encoding($preview_text, 'UTF-8') || mb_strlen($preview_text, 'UTF-8') > 190) {
+				return array('error' => 'Teks contoh ' . $field['label'] . ' maksimal 190 karakter.');
+			}
+			$field['preview_text'] = trim($preview_text);
 			$field['color'] = $input['color'];
 			$field['align'] = in_array($input['align'] ?? '', array('left', 'center', 'right'), TRUE) ? $input['align'] : 'left';
 			$field['weight'] = (int) ($input['weight'] ?? 500) === 700 ? 700 : 500;
