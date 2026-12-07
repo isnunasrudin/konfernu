@@ -1,7 +1,7 @@
 {
-  "version": "1.31.0",
+  "version": "1.31.1",
   "min_php": "7.4",
   "notes": [
-    "Template ID Card Panitia dan Undangan dapat memuat QR presensi masing-masing partisipan."
+    "Bingkai ID Card dapat diunggah tanpa batas dimensi piksel dari aplikasi."
   ]
 }

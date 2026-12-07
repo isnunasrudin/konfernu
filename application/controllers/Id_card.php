@@ -249,8 +249,8 @@ class Id_card extends MY_Controller
 			$upload = $_FILES['frame'];
 			$valid_upload = $upload['error'] === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name']);
 			$image = $valid_upload ? @getimagesize($upload['tmp_name']) : FALSE;
-			if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE) || max($image[0], $image[1]) > 8192) {
-				throw new RuntimeException('Gunakan bingkai PNG atau JPG dengan sisi maksimal 8.192 piksel.');
+			if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE)) {
+				throw new RuntimeException('Gunakan gambar bingkai PNG atau JPG yang valid.');
 			}
 			$file = $this->private_documents->upload('frame', 'id-card');
 			if (isset($file['error'])) throw new RuntimeException($file['error']);
