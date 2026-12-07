@@ -1,7 +1,7 @@
 {
-  "version": "1.28.2",
+  "version": "1.29.0",
   "min_php": "7.4",
   "notes": [
-    "Tulisan pada editor dan hasil cetak ID Card memanjang dalam satu baris."
+    "ID Card dapat diunduh langsung sebagai PDF dari pratinjau, satu kartu per halaman."
   ]
 }

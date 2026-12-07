@@ -100,8 +100,8 @@
 <?= form_close() ?>
 
 <section class="mt-5 rounded-2xl border border-[var(--line)] bg-white p-5">
-	<h3 class="font-bold">Cetak dari data partisipan</h3>
-	<p class="mt-2 text-sm text-[var(--muted)]">Cetak partisipan aktif di kelompok ini dengan template yang sudah disimpan.</p>
+	<h3 class="font-bold">PDF dari data partisipan</h3>
+	<p class="mt-2 text-sm text-[var(--muted)]">Buat PDF ID Card untuk partisipan aktif menggunakan template tersimpan.</p>
 	<?= form_open('id_card/cetak/' . (int) $group['id'], array('class' => 'mt-4 flex flex-wrap items-end gap-3')) ?>
 		<?php if ($delegations): ?>
 		<label class="grid gap-2 text-sm font-semibold">Delegasi
@@ -111,7 +111,7 @@
 			</select>
 		</label>
 		<?php endif; ?>
-		<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" <?= $template['frame'] ? '' : 'disabled' ?>>Buat ID Card</button>
+		<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" <?= $template['frame'] ? '' : 'disabled' ?>>Pratinjau ID Card</button>
 	<?= form_close() ?>
 </section>
 <script src="<?= base_url('assets/js/id-card.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/id-card.js') ?>" defer></script>

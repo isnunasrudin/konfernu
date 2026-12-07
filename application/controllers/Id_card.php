@@ -86,7 +86,7 @@ class Id_card extends MY_Controller
 		if ($participant_id) $this->db->where('participants.id', $participant_id);
 		$participants = $this->db->order_by('participants.name')->order_by('participants.id')->get()->result_array();
 		if ( ! $participants) {
-			$this->session->set_flashdata('error', 'Tidak ada partisipan aktif yang cocok dengan pilihan cetak.');
+			$this->session->set_flashdata('error', 'Tidak ada partisipan aktif yang cocok dengan pilihan ID Card.');
 			redirect('id_card/index/' . $this->group['id']);
 		}
 
@@ -96,7 +96,7 @@ class Id_card extends MY_Controller
 		unset($participant);
 
 		$this->render('id_cards/print', array(
-			'title' => 'Cetak ID Card',
+			'title' => 'Pratinjau ID Card',
 			'template' => $template,
 			'participants' => $participants,
 			'group' => $this->group

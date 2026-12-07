@@ -135,7 +135,7 @@ class Activity_audit
 			'operator/scan' => 'Pindai presensi',
 			'partisipan/import_preview' => 'Pratinjau impor partisipan',
 			'partisipan/import_save' => 'Simpan impor partisipan',
-			'id_card/cetak' => 'Siapkan cetak ID Card',
+			'id_card/cetak' => 'Siapkan PDF ID Card',
 			'pembaruan/check' => 'Periksa versi terbaru',
 			'pembaruan/run' => 'Pasang pembaruan',
 			'migrate/latest' => 'Jalankan migrasi lewat CLI'
