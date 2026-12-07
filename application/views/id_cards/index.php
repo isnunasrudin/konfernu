@@ -71,7 +71,7 @@
 					<?php endif; ?>
 					<?php foreach (array('x' => 'X (%)', 'y' => 'Y (%)', 'size' => 'Ukuran (% lebar kartu)') as $property => $label): ?>
 						<label class="grid gap-1"><?= $label ?>
-							<input class="min-h-10 w-full rounded-lg border border-[var(--line)] px-2" type="number" name="fields[<?= $key ?>][<?= $property ?>]" data-prop="<?= $property ?>" min="<?= $property === 'size' ? 2 : 0 ?>" max="<?= $property === 'size' ? ($key === 'photo' ? 80 : 20) : 95 ?>" step="0.01" required value="<?= (float) $field[$property] ?>">
+							<input class="min-h-10 w-full rounded-lg border border-[var(--line)] px-2" type="number" name="fields[<?= $key ?>][<?= $property ?>]" data-prop="<?= $property ?>" min="0" <?= $property === 'size' ? 'step="any"' : 'max="95" step="0.01"' ?> required value="<?= (float) $field[$property] ?>">
 						</label>
 					<?php endforeach; ?>
 					<?php if ($key !== 'photo'): ?>

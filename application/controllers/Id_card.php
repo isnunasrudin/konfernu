@@ -179,13 +179,18 @@ class Id_card extends MY_Controller
 		$fields = $this->fields;
 		foreach ($fields as $key => &$field) {
 			$input = is_array($raw[$key] ?? NULL) ? $raw[$key] : array();
-			foreach (array('x' => array(0, 95), 'y' => array(0, 95), 'size' => array(2, $key === 'photo' ? 80 : 20)) as $property => $range) {
+			foreach (array('x', 'y') as $property) {
 				$value = filter_var($input[$property] ?? NULL, FILTER_VALIDATE_FLOAT);
-				if ($value === FALSE || $value < $range[0] || $value > $range[1]) {
-					return array('error' => 'Periksa posisi dan ukuran teks untuk ' . $field['label'] . '.');
+				if ($value === FALSE || $value < 0 || $value > 95) {
+					return array('error' => 'Periksa posisi untuk ' . $field['label'] . '.');
 				}
 				$field[$property] = round($value, 2);
 			}
+			$size = filter_var($input['size'] ?? NULL, FILTER_VALIDATE_FLOAT);
+			if ($size === FALSE || ! is_finite($size) || $size <= 0) {
+				return array('error' => 'Ukuran untuk ' . $field['label'] . ' harus lebih besar dari nol.');
+			}
+			$field['size'] = $size;
 			if ($key === 'photo') {
 				$field['enabled'] = ($input['enabled'] ?? '') === '1';
 				continue;

@@ -150,6 +150,7 @@
 		}
 		const updateLayer = function () {
 			layer.hidden = !input('enabled').checked;
+			size.setCustomValidity(size.value !== '' && size.valueAsNumber <= 0 ? 'Ukuran harus lebih besar dari nol.' : '');
 			const alignment = input('align');
 			if (alignment) layer.dataset.cardAlign = alignment.value;
 			['x', 'y', 'size', 'color', 'weight'].forEach(function (property) {
@@ -209,7 +210,9 @@
 				const vectorX = drag.width * axisX;
 				const vectorY = drag.height * axisY;
 				const scaleDelta = (dx * vectorX + dy * vectorY) / (vectorX ** 2 + vectorY ** 2);
-				move(size, drag.startSize * (1 + scaleDelta));
+				const nextSize = drag.startSize * (1 + scaleDelta);
+				if (!Number.isFinite(nextSize) || nextSize <= 0) return;
+				size.value = Number(nextSize.toPrecision(10));
 				const before = layer.getBoundingClientRect();
 				updateLayer();
 				const after = layer.getBoundingClientRect();

@@ -304,7 +304,7 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	position: absolute;
 	left: var(--card-x);
 	top: var(--card-y);
-	max-width: calc(100% - var(--card-x));
+	max-width: none;
 	margin: 0;
 	color: var(--card-color);
 	font-family: Inter, "Segoe UI", sans-serif;
@@ -315,18 +315,15 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 }
 .id-card-layer[hidden], .id-card-canvas[hidden] { display: none; }
 .id-card-layer[data-card-align="center"] {
-	max-width: max(5%, min(calc(var(--card-x) * 2), calc((100% - var(--card-x)) * 2)));
 	transform: translateX(-50%);
 	text-align: center;
 }
 .id-card-layer[data-card-align="right"] {
-	max-width: max(5%, var(--card-x));
 	transform: translateX(-100%);
 	text-align: right;
 }
 .id-card-layer:not(.id-card-photo) {
 	width: max-content;
-	max-width: none;
 	white-space: nowrap;
 }
 .id-card-workspace {
@@ -417,7 +414,7 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 }
 .id-card-drag-label.id-card-photo {
 	background: var(--surface-muted);
-	font-size: 12px;
+	font-size: min(12px, calc(var(--card-size) / 4));
 	text-align: center;
 }
 .participant-photo-crop {
