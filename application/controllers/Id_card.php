@@ -3,6 +3,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Id_card extends MY_Controller
 {
+	private const FRAME_MAX_KB = 10240;
+
 	private $group;
 	private $fields = array(
 		'name' => array('label' => 'Nama', 'sample' => 'Lorem Ipsum Dolor', 'x' => 8, 'y' => 52, 'size' => 8, 'weight' => 700, 'enabled' => TRUE, 'max_chars' => NULL),
@@ -247,12 +249,28 @@ class Id_card extends MY_Controller
 		$new_path = FALSE;
 		if (isset($_FILES['frame']) && $_FILES['frame']['error'] !== UPLOAD_ERR_NO_FILE) {
 			$upload = $_FILES['frame'];
-			$valid_upload = $upload['error'] === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name']);
-			$image = $valid_upload ? @getimagesize($upload['tmp_name']) : FALSE;
-			if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE)) {
-				throw new RuntimeException('Gunakan gambar bingkai PNG atau JPG yang valid.');
+			$upload_errors = array(
+				UPLOAD_ERR_INI_SIZE => 'Ukuran file bingkai melebihi batas unggahan PHP (' . ini_get('upload_max_filesize') . ').',
+				UPLOAD_ERR_FORM_SIZE => 'Ukuran file bingkai melebihi batas unggahan formulir.',
+				UPLOAD_ERR_PARTIAL => 'Unggahan bingkai belum lengkap. Coba unggah kembali.',
+				UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara untuk unggahan belum tersedia di server.',
+				UPLOAD_ERR_CANT_WRITE => 'Server gagal menyimpan file unggahan.',
+				UPLOAD_ERR_EXTENSION => 'Unggahan dihentikan oleh ekstensi PHP di server.'
+			);
+			if ($upload['error'] !== UPLOAD_ERR_OK) {
+				throw new RuntimeException($upload_errors[$upload['error']] ?? 'Unggahan bingkai gagal.');
 			}
-			$file = $this->private_documents->upload('frame', 'id-card');
+			if ( ! is_uploaded_file($upload['tmp_name'])) {
+				throw new RuntimeException('File sementara unggahan bingkai tidak tersedia. Coba unggah kembali.');
+			}
+			if ($upload['size'] > self::FRAME_MAX_KB * 1024) {
+				throw new RuntimeException('Ukuran file bingkai melebihi batas aplikasi 10 MB.');
+			}
+			$image = @getimagesize($upload['tmp_name']);
+			if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE)) {
+				throw new RuntimeException('Isi file bingkai tidak terbaca sebagai gambar PNG atau JPG.');
+			}
+			$file = $this->private_documents->upload('frame', 'id-card', 'png|jpg|jpeg', self::FRAME_MAX_KB);
 			if (isset($file['error'])) throw new RuntimeException($file['error']);
 			$new_path = $this->private_documents->absolute_path($file['path']);
 			$template['frame'] = $file['path'];
