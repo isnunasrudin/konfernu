@@ -1,7 +1,7 @@
 {
-  "version": "1.28.1",
+  "version": "1.28.2",
   "min_php": "7.4",
   "notes": [
-    "Editor ID Card membuka satu panel properti dalam satu waktu."
+    "Tulisan pada editor dan hasil cetak ID Card memanjang dalam satu baris."
   ]
 }

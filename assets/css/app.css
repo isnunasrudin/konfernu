@@ -312,7 +312,6 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	font-weight: var(--card-weight);
 	line-height: 1.15;
 	text-align: left;
-	overflow-wrap: anywhere;
 }
 .id-card-layer[hidden], .id-card-canvas[hidden] { display: none; }
 .id-card-layer[data-card-align="center"] {
@@ -324,6 +323,11 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	max-width: max(5%, var(--card-x));
 	transform: translateX(-100%);
 	text-align: right;
+}
+.id-card-layer:not(.id-card-photo) {
+	width: max-content;
+	max-width: none;
+	white-space: nowrap;
 }
 .id-card-workspace {
 	display: grid;
