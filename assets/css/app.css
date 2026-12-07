@@ -322,7 +322,7 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 	transform: translateX(-100%);
 	text-align: right;
 }
-.id-card-layer:not(.id-card-photo) {
+.id-card-layer:not(.id-card-photo):not(.id-card-qr) {
 	width: max-content;
 	white-space: nowrap;
 }
@@ -415,6 +415,19 @@ body { min-height: 100vh; margin: 0; font-family: Inter, "Segoe UI", sans-serif;
 .id-card-drag-label.id-card-photo {
 	background: var(--surface-muted);
 	font-size: min(12px, calc(var(--card-size) / 4));
+	text-align: center;
+}
+.id-card-qr {
+	width: var(--card-size);
+	height: auto;
+	aspect-ratio: 1;
+	image-rendering: pixelated;
+}
+.id-card-drag-label.id-card-qr {
+	background: white;
+	color: black;
+	font-size: calc(var(--card-size) * .72);
+	line-height: 1;
 	text-align: center;
 }
 .participant-photo-crop {

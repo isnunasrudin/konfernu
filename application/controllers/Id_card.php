@@ -76,11 +76,17 @@ class Id_card extends MY_Controller
 
 		$delegation_id = $this->filter_id('delegation_id', 'delegations');
 		$participant_id = $this->filter_id('participant_id', 'participants');
+		$include_qr = ! empty($template['fields']['qr']['enabled']);
 		$this->db->select('participants.id, participants.name, participants.title, participants.address, participants.photo_path, groups.name AS group_name, delegations.name AS delegation_name')
 			->from('participants')
 			->join('groups', 'groups.id = participants.group_id')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
-			->where('participants.is_active', 1);
+			->where('participants.is_active', 1)->where('participants.deleted_at', NULL);
+		if ($include_qr) {
+			$this->db->select("(SELECT c.qr_token_ciphertext FROM credentials c
+				WHERE c.participant_id = participants.id AND c.method = 'qr' AND c.is_active = 1
+				ORDER BY c.id DESC LIMIT 1) AS qr_token_ciphertext", FALSE);
+		}
 		$this->db->where('participants.group_id', $this->group['id']);
 		if ($delegation_id) $this->db->where('participants.delegation_id', $delegation_id);
 		if ($participant_id) $this->db->where('participants.id', $participant_id);
@@ -90,15 +96,30 @@ class Id_card extends MY_Controller
 			redirect('id_card/index/' . $this->group['id']);
 		}
 
+		$missing_qr = 0;
 		foreach ($participants as &$participant) {
 			$participant['card_name'] = $this->shorten_name($participant['name'], (int) $template['fields']['name']['max_chars']);
+			if ($include_qr) {
+				$participant['qr_value'] = '';
+				try {
+					if ($participant['qr_token_ciphertext']) {
+						$participant['qr_value'] = 'KNU-GUEST-' . $this->Settings_model->decrypt_value($participant['qr_token_ciphertext']);
+					}
+				} catch (RuntimeException $exception) {
+					log_message('error', 'QR untuk ID Card tidak dapat dibuka. ID partisipan ' . (int) $participant['id']);
+				}
+				if ($participant['qr_value'] === '') $missing_qr++;
+			}
 		}
 		unset($participant);
 
+		$this->output->set_header('Cache-Control: private, no-store');
 		$this->render('id_cards/print', array(
 			'title' => 'Pratinjau ID Card',
 			'template' => $template,
 			'participants' => $participants,
+			'include_qr' => $include_qr,
+			'missing_qr' => $missing_qr,
 			'group' => $this->group
 		), 'print');
 	}
@@ -138,6 +159,10 @@ class Id_card extends MY_Controller
 		if ($this->group['kind'] === 'committee') {
 			unset($this->fields['delegation']);
 			$this->fields = array('photo' => array('label' => 'Foto', 'sample' => 'Foto', 'x' => 35, 'y' => 16, 'size' => 30, 'weight' => 500, 'enabled' => TRUE)) + $this->fields;
+		}
+		if (in_array($this->group['kind'], array('guest', 'committee'), TRUE)) {
+			$this->fields['qr'] = array('label' => 'QR presensi', 'sample' => 'QR', 'x' => 38, 'y' => 72,
+				'size' => 24, 'weight' => 500, 'enabled' => FALSE);
 		}
 		foreach ($this->fields as &$field) {
 			$field['color'] = '#102c30';
@@ -191,7 +216,7 @@ class Id_card extends MY_Controller
 				return array('error' => 'Ukuran untuk ' . $field['label'] . ' harus lebih besar dari nol.');
 			}
 			$field['size'] = $size;
-			if ($key === 'photo') {
+			if ($key === 'photo' || $key === 'qr') {
 				$field['enabled'] = ($input['enabled'] ?? '') === '1';
 				continue;
 			}

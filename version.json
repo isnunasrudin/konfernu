@@ -1,7 +1,7 @@
 {
-  "version": "1.30.2",
+  "version": "1.31.0",
   "min_php": "7.4",
   "notes": [
-    "Editor ID Card menerima ukuran teks dan foto di luar batas sebelumnya."
+    "Template ID Card Panitia dan Undangan dapat memuat QR presensi masing-masing partisipan."
   ]
 }

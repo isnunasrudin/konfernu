@@ -7,6 +7,26 @@
 	const width = Number(button.dataset.width);
 	const height = Number(button.dataset.height);
 
+	try {
+		for (const qr of document.querySelectorAll('[data-attendance-qr]')) {
+			const container = document.createElement('div');
+			new QRCode(container, {
+				text: qr.dataset.attendanceQr,
+				width: 512,
+				height: 512,
+				correctLevel: QRCode.CorrectLevel.M
+			});
+			const context = qr.getContext('2d');
+			context.fillStyle = '#fff';
+			context.fillRect(0, 0, qr.width, qr.height);
+			context.drawImage(container.querySelector('canvas'), 64, 64);
+		}
+	} catch (error) {
+		button.disabled = true;
+		status.hidden = false;
+		status.textContent = 'QR presensi gagal dimuat. Muat ulang halaman sebelum mengunduh.';
+	}
+
 	function drawImage(context, image, x, y, width, height) {
 		if (getComputedStyle(image).objectFit === 'cover') {
 			const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
@@ -31,6 +51,12 @@
 			const y = rect.top - bounds.top;
 			if (layer instanceof HTMLImageElement) {
 				drawImage(context, layer, x, y, rect.width, rect.height);
+				continue;
+			}
+			if (layer instanceof HTMLCanvasElement) {
+				context.imageSmoothingEnabled = false;
+				context.drawImage(layer, x, y, rect.width, rect.height);
+				context.imageSmoothingEnabled = true;
 				continue;
 			}
 
