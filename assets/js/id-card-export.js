@@ -21,10 +21,9 @@
 
 	function drawCard(canvas, card) {
 		const bounds = card.getBoundingClientRect();
-		const context = canvas.getContext('2d', { alpha: false });
+		const context = canvas.getContext('2d');
 		context.setTransform(canvas.width / bounds.width, 0, 0, canvas.height / bounds.height, 0, 0);
-		context.fillStyle = '#fff';
-		context.fillRect(0, 0, bounds.width, bounds.height);
+		context.clearRect(0, 0, bounds.width, bounds.height);
 
 		for (const layer of card.children) {
 			const rect = layer.getBoundingClientRect();
