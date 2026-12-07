@@ -1,7 +1,7 @@
 {
-  "version": "1.28.0",
+  "version": "1.28.1",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat menyimpan teks contoh sendiri pada setiap elemen teks di editor ID Card."
+    "Editor ID Card membuka satu panel properti dalam satu waktu."
   ]
 }

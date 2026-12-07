@@ -54,7 +54,7 @@
 		</label>
 		<p class="text-xs text-[var(--muted)]">Tinggi cetak mengikuti rasio gambar bingkai.</p>
 		<?php foreach ($template['fields'] as $key => $field): ?>
-			<details class="rounded-xl border border-[var(--line)]" id="id-card-field-<?= $key ?>" data-id-field="<?= $key ?>" <?= $key === 'name' ? 'open' : '' ?>>
+			<details class="rounded-xl border border-[var(--line)]" id="id-card-field-<?= $key ?>" name="id-card-properties" data-id-field="<?= $key ?>" <?= $key === 'name' ? 'open' : '' ?>>
 				<summary class="cursor-pointer px-4 py-3 text-sm font-bold"><?= html_escape($field['label']) ?></summary>
 				<div class="grid grid-cols-2 gap-3 border-t border-[var(--line)] px-4 py-3 text-xs font-semibold">
 					<label class="col-span-2 flex items-center gap-2"><input name="fields[<?= $key ?>][enabled]" data-prop="enabled" type="checkbox" value="1" <?= $field['enabled'] ? 'checked' : '' ?>> Tampilkan <?= $key === 'photo' ? 'foto' : 'tulisan' ?></label>

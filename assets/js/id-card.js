@@ -118,6 +118,7 @@
 	});
 
 	const lorem = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ';
+	let showingInvalidPanel = false;
 
 	editor.querySelectorAll('[data-id-layer]').forEach(function (layer) {
 		const panel = editor.querySelector('[data-id-field="' + layer.dataset.idLayer + '"]');
@@ -153,13 +154,18 @@
 			if (alignment) layer.dataset.cardAlign = alignment.value;
 			['x', 'y', 'size', 'color', 'weight'].forEach(function (property) {
 				const field = input(property);
-				if (!field || !field.checkValidity()) return;
+				if (!field || !field.validity.valid) return;
 				const unit = property === 'x' || property === 'y' ? '%' : property === 'size' ? 'cqw' : '';
 				layer.style.setProperty('--card-' + property, field.value + unit);
 			});
 		};
 		panel.addEventListener('input', updateLayer);
-		panel.addEventListener('invalid', function () { panel.open = true; }, true);
+		panel.addEventListener('invalid', function () {
+			if (showingInvalidPanel) return;
+			showingInvalidPanel = true;
+			openPanel();
+			window.setTimeout(function () { showingInvalidPanel = false; }, 0);
+		}, true);
 
 		const x = input('x');
 		const y = input('y');
