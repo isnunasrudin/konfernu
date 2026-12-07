@@ -3,7 +3,7 @@
 	if (!button) return;
 
 	const cards = Array.from(document.querySelectorAll('.id-card-output'));
-	const status = document.getElementById('id-card-pdf-status');
+	const status = document.getElementById('id-card-export-status');
 	const width = Number(button.dataset.width);
 	const height = Number(button.dataset.height);
 
@@ -49,44 +49,71 @@
 		}
 	}
 
+	function fileName(card) {
+		const name = card.dataset.participantName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim();
+		const shortName = Array.from(name).slice(0, 60).join('');
+		return 'id-card-' + card.dataset.participantId + (shortName ? '-' + shortName : '') + '.png';
+	}
+
+	function encodePng(canvas) {
+		return new Promise(function (resolve, reject) {
+			canvas.toBlob(function (blob) {
+				if (blob) resolve(blob);
+				else reject(new Error('PNG gagal dibuat pada ukuran asli template.'));
+			}, 'image/png');
+		});
+	}
+
+	function download(blob, name) {
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = name;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+	}
+
 	button.addEventListener('click', async function () {
+		const batch = cards.length > 1;
 		button.disabled = true;
 		status.hidden = false;
-		status.textContent = 'Menyiapkan PDF…';
+		status.textContent = 'Menyiapkan PNG…';
 		try {
-			if (!window.jspdf) {
-				status.textContent = 'Pustaka PDF gagal dimuat. Muat ulang halaman lalu coba lagi.';
-				return;
-			}
-			const images = Array.from(document.querySelectorAll('.id-card-output img'));
-			try {
-				await Promise.all(images.map(function (image) { return image.decode(); }));
-			} catch (error) {
-				status.textContent = 'Gambar bingkai atau foto gagal dimuat. Muat ulang halaman lalu coba lagi.';
+			if (batch && !window.fflate) {
+				status.textContent = 'Pustaka ZIP gagal dimuat. Muat ulang halaman lalu coba lagi.';
 				return;
 			}
 			if (document.fonts) await document.fonts.ready;
-
-			const orientation = width > height ? 'landscape' : 'portrait';
-			const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [width, height], orientation, compress: true });
 			const canvas = document.createElement('canvas');
-			const dpi = Math.min(300, 4096 * 25.4 / Math.max(width, height));
-			canvas.width = Math.max(1, Math.round(width * dpi / 25.4));
-			canvas.height = Math.max(1, Math.round(height * dpi / 25.4));
+			canvas.width = width;
+			canvas.height = height;
+			const files = Object.create(null);
 
 			for (const [index, card] of cards.entries()) {
-				if (index > 0) pdf.addPage([width, height], orientation);
-				drawCard(canvas, card);
-				pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, width, height);
-				if (index % 5 === 4) {
-					status.textContent = 'Menyiapkan PDF… ' + (index + 1) + ' / ' + cards.length;
-					await new Promise(function (resolve) { window.setTimeout(resolve, 0); });
+				status.textContent = 'Menyiapkan PNG ' + (index + 1) + ' / ' + cards.length + '…';
+				try {
+					await Promise.all(Array.from(card.querySelectorAll('img'), function (image) { return image.decode(); }));
+				} catch (error) {
+					status.textContent = 'Gambar bingkai atau foto gagal dimuat. Muat ulang halaman lalu coba lagi.';
+					return;
 				}
+
+				drawCard(canvas, card);
+				const png = await encodePng(canvas);
+				const name = fileName(card);
+				if (batch) files[name] = new Uint8Array(await png.arrayBuffer());
+				else download(png, name);
 			}
-			pdf.save('id-card.pdf');
+
+			if (batch) {
+				const archive = window.fflate.zipSync(files, { level: 0 });
+				download(new Blob([archive], { type: 'application/zip' }), 'id-card-batch.zip');
+			}
 			status.hidden = true;
 		} catch (error) {
-			status.textContent = 'PDF gagal dibuat. Pastikan semua gambar tampil lalu coba lagi.';
+			status.textContent = 'Unduhan gagal dibuat. Pastikan bingkai dan foto tampil, lalu coba lagi.';
 		} finally {
 			button.disabled = false;
 		}

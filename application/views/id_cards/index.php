@@ -100,8 +100,8 @@
 <?= form_close() ?>
 
 <section class="mt-5 rounded-2xl border border-[var(--line)] bg-white p-5">
-	<h3 class="font-bold">PDF dari data partisipan</h3>
-	<p class="mt-2 text-sm text-[var(--muted)]">Buat PDF ID Card untuk partisipan aktif menggunakan template tersimpan.</p>
+	<h3 class="font-bold">Unduh ID Card</h3>
+	<p class="mt-2 text-sm text-[var(--muted)]">Pilih delegasi atau satu kelompok untuk mengunduh ID Card partisipan aktif.</p>
 	<?= form_open('id_card/cetak/' . (int) $group['id'], array('class' => 'mt-4 flex flex-wrap items-end gap-3')) ?>
 		<?php if ($delegations): ?>
 		<label class="grid gap-2 text-sm font-semibold">Delegasi
