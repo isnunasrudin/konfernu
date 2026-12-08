@@ -1,17 +1,22 @@
 <section class="mb-6">
 	<a class="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('kelompok') ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Kelompok</a>
 	<h2 class="text-3xl font-bold tracking-tight">ID Card · <?= html_escape($group['name']) ?></h2>
-	<p class="mt-2 text-sm text-[var(--muted)]">Atur bingkai dan posisi tulisan. Data setiap partisipan akan mengisi template saat dicetak.</p>
+	<p class="mt-2 text-sm text-[var(--muted)]">Atur bingkai dan posisi elemen untuk setiap sisi kartu.</p>
 </section>
+<nav class="mb-5 flex flex-wrap gap-2" aria-label="Sisi kartu">
+	<?php foreach (array('front' => 'Depan', 'back' => 'Belakang') as $key => $side_label): ?>
+		<a class="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 text-sm font-bold <?= $key === $side ? 'bg-[var(--brand-soft)] text-[var(--brand)]' : 'bg-white' ?>" href="<?= site_url('id_card/index/' . (int) $group['id'] . ($key === 'back' ? '/back' : '')) ?>" <?= $key === $side ? 'aria-current="page"' : '' ?>><?= $side_label ?></a>
+	<?php endforeach; ?>
+</nav>
 <?php foreach (array('success' => 'bg-green-50 text-green-900', 'error' => 'bg-red-50 text-red-900') as $key => $style): ?>
 	<?php if ($message = $this->session->flashdata($key)): ?><p class="mb-4 rounded-xl p-4 text-sm <?= $style ?>" role="status"><?= html_escape($message) ?></p><?php endif; ?>
 <?php endforeach; ?>
 <?php if ($error): ?><p class="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-900" role="alert"><?= html_escape($error) ?></p><?php endif; ?>
 
-<?= form_open_multipart('id_card/index/' . (int) $group['id'], array('id' => 'id-card-editor', 'class' => 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]')) ?>
+<?= form_open_multipart($editor_route, array('id' => 'id-card-editor', 'class' => 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]')) ?>
 	<section class="rounded-2xl border border-[var(--line)] bg-white p-5">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-			<h3 class="font-bold">Pratinjau template</h3>
+			<h3 class="font-bold">Sisi <?= $side === 'back' ? 'belakang' : 'depan' ?></h3>
 			<span class="text-xs text-[var(--muted)]">Data contoh</span>
 		</div>
 		<div class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="id-card-tools" role="group" aria-label="Kontrol kanvas" <?= $template['frame'] ? '' : 'hidden' ?>>
@@ -25,7 +30,7 @@
 			<p id="id-card-placeholder" class="py-10 text-center text-sm text-[var(--muted)]" <?= $template['frame'] ? 'hidden' : '' ?>>Unggah gambar bingkai untuk mulai mengatur tulisan.</p>
 			<div class="id-card-workspace" id="id-card-workspace" tabindex="0" role="region" aria-label="Kanvas ID Card" <?= $template['frame'] ? '' : 'hidden' ?>>
 				<div class="id-card-canvas" id="id-card-canvas">
-					<img class="id-card-frame" id="id-card-frame" <?php if ($template['frame']): ?>src="<?= site_url('id_card/frame/' . (int) $group['id']) ?>"<?php endif; ?> alt="" draggable="false">
+					<img class="id-card-frame" id="id-card-frame" <?php if ($template['frame']): ?>src="<?= site_url('id_card/frame/' . (int) $group['id'] . ($side === 'back' ? '/back' : '')) ?>"<?php endif; ?> alt="" draggable="false">
 					<?php foreach ($template['fields'] as $key => $field): ?>
 						<?php $preview_text = $field['preview_text'] ?? ''; ?>
 						<button class="id-card-layer id-card-drag-label<?= $key === 'photo' ? ' id-card-photo' : ($key === 'qr' ? ' id-card-qr' : '') ?>" type="button" data-id-layer="<?= $key ?>" data-card-align="<?= html_escape($field['align']) ?>" aria-label="Atur <?= html_escape($field['label']) ?>" aria-controls="id-card-field-<?= $key ?>"
@@ -53,10 +58,14 @@
 		<label class="grid gap-2 text-sm font-semibold">Bingkai PNG atau JPG
 			<input class="w-full rounded-xl border border-[var(--line)] p-2 text-sm" type="file" name="frame" id="id-card-upload" accept="image/png,image/jpeg" <?= $template['frame'] ? '' : 'required' ?>>
 		</label>
-		<label class="grid gap-2 text-sm font-semibold">Lebar cetak (mm)
-			<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" type="number" name="print_width" min="30" max="200" step="0.01" required value="<?= (float) $template['print_width'] ?>">
-		</label>
-		<p class="text-xs text-[var(--muted)]">Tinggi cetak mengikuti rasio gambar bingkai.</p>
+		<?php if ($side === 'front'): ?>
+			<label class="grid gap-2 text-sm font-semibold">Lebar PDF (mm)
+				<input class="min-h-11 w-full rounded-xl border border-[var(--line)] px-3" type="number" name="print_width" min="30" max="200" step="0.01" required value="<?= (float) $template['print_width'] ?>">
+			</label>
+			<p class="text-xs text-[var(--muted)]">Tinggi PDF mengikuti rasio bingkai depan.</p>
+		<?php else: ?>
+			<p class="text-xs text-[var(--muted)]">Gunakan rasio bingkai yang sama dengan sisi depan agar kedua sisi memenuhi halaman PDF.</p>
+		<?php endif; ?>
 		<?php foreach ($template['fields'] as $key => $field): ?>
 			<?php $is_text = $key !== 'photo' && $key !== 'qr'; ?>
 			<details class="rounded-xl border border-[var(--line)]" id="id-card-field-<?= $key ?>" name="id-card-properties" data-id-field="<?= $key ?>" <?= $key === 'name' ? 'open' : '' ?>>
@@ -116,7 +125,15 @@
 			</select>
 		</label>
 		<?php endif; ?>
-		<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" <?= $template['frame'] ? '' : 'disabled' ?>>Pratinjau ID Card</button>
+		<?php if ($back_ready): ?>
+			<label class="grid gap-2 text-sm font-semibold">Sisi kartu
+				<select class="min-h-11 rounded-xl border border-[var(--line)] px-3" name="sides">
+					<option value="both">Depan dan belakang</option>
+					<option value="front">Depan saja</option>
+				</select>
+			</label>
+		<?php endif; ?>
+		<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" <?= $front_ready ? '' : 'disabled' ?>>Pratinjau ID Card</button>
 	<?= form_close() ?>
 </section>
 <script src="<?= base_url('assets/js/id-card.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/id-card.js') ?>" defer></script>

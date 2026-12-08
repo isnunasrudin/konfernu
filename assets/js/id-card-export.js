@@ -1,11 +1,13 @@
 (function () {
-	const button = document.getElementById('download-id-cards');
-	if (!button) return;
+	const toolbar = document.getElementById('id-card-downloads');
+	if (!toolbar) return;
 
+	const buttons = Array.from(toolbar.querySelectorAll('[data-download-format]'));
 	const cards = Array.from(document.querySelectorAll('.id-card-output'));
+	const batch = new Set(cards.map(function (card) { return card.dataset.participantId; })).size > 1;
 	const status = document.getElementById('id-card-export-status');
-	const width = Number(button.dataset.width);
-	const height = Number(button.dataset.height);
+	const pdfWidth = Number(toolbar.dataset.pdfWidth);
+	const pdfHeight = Number(toolbar.dataset.pdfHeight);
 
 	try {
 		for (const qr of document.querySelectorAll('[data-attendance-qr]')) {
@@ -22,7 +24,7 @@
 			context.drawImage(container.querySelector('canvas'), 64, 64);
 		}
 	} catch (error) {
-		button.disabled = true;
+		buttons.forEach(function (button) { button.disabled = true; });
 		status.hidden = false;
 		status.textContent = 'QR presensi gagal dimuat. Muat ulang halaman sebelum mengunduh.';
 	}
@@ -74,10 +76,11 @@
 		}
 	}
 
-	function fileName(card) {
+	function fileName(card, extension) {
 		const name = card.dataset.participantName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim();
 		const shortName = Array.from(name).slice(0, 60).join('');
-		return 'id-card-' + card.dataset.participantId + (shortName ? '-' + shortName : '') + '.png';
+		const side = extension === 'png' && card.dataset.side ? '-' + card.dataset.side : '';
+		return 'id-card-' + card.dataset.participantId + (shortName ? '-' + shortName : '') + side + '.' + extension;
 	}
 
 	function encodePng(canvas) {
@@ -100,24 +103,33 @@
 		window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 	}
 
-	button.addEventListener('click', async function () {
-		const batch = cards.length > 1;
-		button.disabled = true;
+	toolbar.addEventListener('click', async function (event) {
+		const selected = event.target.closest('[data-download-format]');
+		if (!selected || selected.disabled) return;
+		const format = selected.dataset.downloadFormat;
+		const asPdf = format === 'pdf';
+		const useZip = asPdf ? batch : cards.length > 1;
+		buttons.forEach(function (button) { button.disabled = true; });
 		status.hidden = false;
-		status.textContent = 'Menyiapkan PNG…';
+		status.textContent = 'Menyiapkan ' + format.toUpperCase() + '…';
 		try {
-			if (batch && !window.fflate) {
+			if (useZip && !window.fflate) {
 				status.textContent = 'Pustaka ZIP gagal dimuat. Muat ulang halaman lalu coba lagi.';
+				return;
+			}
+			if (asPdf && !window.jspdf) {
+				status.textContent = 'Pustaka PDF gagal dimuat. Muat ulang halaman lalu coba lagi.';
 				return;
 			}
 			if (document.fonts) await document.fonts.ready;
 			const canvas = document.createElement('canvas');
-			canvas.width = width;
-			canvas.height = height;
 			const files = Object.create(null);
+			const pageSize = [pdfWidth, pdfHeight];
+			const orientation = pdfWidth > pdfHeight ? 'landscape' : 'portrait';
+			let pdf;
 
 			for (const [index, card] of cards.entries()) {
-				status.textContent = 'Menyiapkan PNG ' + (index + 1) + ' / ' + cards.length + '…';
+				status.textContent = 'Menyiapkan ' + format.toUpperCase() + ' ' + (index + 1) + ' / ' + cards.length + '…';
 				try {
 					await Promise.all(Array.from(card.querySelectorAll('img'), function (image) { return image.decode(); }));
 				} catch (error) {
@@ -125,22 +137,48 @@
 					return;
 				}
 
+				const sourceWidth = Number(card.dataset.width);
+				const sourceHeight = Number(card.dataset.height);
+				const millimetersPerPixel = Math.min(pdfWidth / sourceWidth, pdfHeight / sourceHeight);
+				const scale = asPdf ? Math.min(1, millimetersPerPixel * 300 / 25.4) : 1;
+				const width = Math.max(1, Math.round(sourceWidth * scale));
+				const height = Math.max(1, Math.round(sourceHeight * scale));
+				if (canvas.width !== width) canvas.width = width;
+				if (canvas.height !== height) canvas.height = height;
 				drawCard(canvas, card);
 				const png = await encodePng(canvas);
-				const name = fileName(card);
-				if (batch) files[name] = new Uint8Array(await png.arrayBuffer());
-				else download(png, name);
+				if (asPdf) {
+					const imageWidth = sourceWidth * millimetersPerPixel;
+					const imageHeight = sourceHeight * millimetersPerPixel;
+					if (!pdf) {
+						pdf = new window.jspdf.jsPDF({ unit: 'mm', format: pageSize, orientation, compress: true });
+					} else {
+						pdf.addPage(pageSize, orientation);
+					}
+					pdf.addImage(new Uint8Array(await png.arrayBuffer()), 'PNG',
+						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'FAST');
+					if (cards[index + 1]?.dataset.participantId !== card.dataset.participantId) {
+						const name = fileName(card, 'pdf');
+						if (useZip) files[name] = new Uint8Array(pdf.output('arraybuffer'));
+						else pdf.save(name);
+						pdf = null;
+					}
+				} else if (useZip) {
+					files[fileName(card, 'png')] = new Uint8Array(await png.arrayBuffer());
+				} else {
+					download(png, fileName(card, 'png'));
+				}
 			}
 
-			if (batch) {
+			if (useZip) {
 				const archive = window.fflate.zipSync(files, { level: 0 });
-				download(new Blob([archive], { type: 'application/zip' }), 'id-card-batch.zip');
+				download(new Blob([archive], { type: 'application/zip' }), asPdf ? 'id-card-pdf-batch.zip' : 'id-card-batch.zip');
 			}
 			status.hidden = true;
 		} catch (error) {
 			status.textContent = 'Unduhan gagal dibuat. Pastikan bingkai dan foto tampil, lalu coba lagi.';
 		} finally {
-			button.disabled = false;
+			buttons.forEach(function (button) { button.disabled = false; });
 		}
 	});
 }());

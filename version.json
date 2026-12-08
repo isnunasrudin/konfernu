@@ -1,7 +1,7 @@
 {
-  "version": "1.31.2",
+  "version": "1.32.1",
   "min_php": "7.4",
   "notes": [
-    "Pesan unggah bingkai ID Card membedakan batas ukuran file, kegagalan unggah, dan format gambar yang tidak valid."
+    "Unduhan massal PDF ID Card dari Kelompok mengemas satu PDF per partisipan dalam satu ZIP."
   ]
 }

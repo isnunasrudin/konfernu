@@ -21,23 +21,27 @@ class Id_card extends MY_Controller
 		$this->load->library('private_documents');
 	}
 
-	public function index($group_id = NULL)
+	public function index($group_id = NULL, $side = 'front')
 	{
 		if ($group_id === NULL) redirect('kelompok');
 		$this->select_group($group_id);
-		$template = $this->template();
+		$this->validate_side($side);
+		$front = $this->template();
+		$back = $this->template('back');
+		$template = $side === 'back' ? $back : $front;
+		$editor_route = 'id_card/index/' . (int) $this->group['id'] . ($side === 'back' ? '/back' : '');
 		$error = NULL;
 		if ($this->input->method() === 'post') {
-			$data = $this->posted_layout();
+			$data = $this->posted_layout($side === 'back' ? $front['print_width'] : NULL);
 			if (isset($data['error'])) {
 				$error = $data['error'];
 			} else {
 				$template['fields'] = $data['fields'];
 				$template['print_width'] = $data['print_width'];
 				try {
-					$this->save_template($template);
+					$this->save_template($template, $side);
 					$this->session->set_flashdata('success', 'Template ID Card berhasil disimpan.');
-					redirect('id_card/index/' . $this->group['id']);
+					redirect($editor_route);
 				} catch (RuntimeException $exception) {
 					$error = $exception->getMessage();
 				}
@@ -47,16 +51,21 @@ class Id_card extends MY_Controller
 		$this->render('id_cards/index', array(
 			'title' => 'ID Card',
 			'template' => $template,
+			'side' => $side,
+			'editor_route' => $editor_route,
+			'front_ready' => (bool) $front['frame'],
+			'back_ready' => (bool) $back['frame'],
 			'group' => $this->group,
 			'delegations' => $this->group['kind'] === 'participant' ? $this->db->order_by('name')->get('delegations')->result_array() : array(),
 			'error' => $error
 		));
 	}
 
-	public function frame($group_id)
+	public function frame($group_id, $side = 'front')
 	{
 		$this->select_group($group_id);
-		$template = $this->template();
+		$this->validate_side($side);
+		$template = $this->template($side);
 		$path = $this->frame_path($template);
 		$image = $path ? @getimagesize($path) : FALSE;
 		if ( ! $image || ! in_array($image[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG), TRUE)) show_404();
@@ -78,7 +87,19 @@ class Id_card extends MY_Controller
 
 		$delegation_id = $this->filter_id('delegation_id', 'delegations');
 		$participant_id = $this->filter_id('participant_id', 'participants');
+		$sides = array('front' => $template);
 		$include_qr = ! empty($template['fields']['qr']['enabled']);
+		if ($this->input->post('sides') !== 'front') {
+			$back = $this->template('back');
+			if ($back['frame']) {
+				if ( ! $this->frame_path($back)) {
+					$this->session->set_flashdata('error', 'Bingkai belakang tidak ditemukan. Unggah ulang bingkai atau pilih sisi depan saja.');
+					redirect('id_card/index/' . $this->group['id'] . '/back');
+				}
+				$sides['back'] = $back;
+				$include_qr = $include_qr || ! empty($back['fields']['qr']['enabled']);
+			}
+		}
 		$this->db->select('participants.id, participants.name, participants.title, participants.address, participants.photo_path, groups.name AS group_name, delegations.name AS delegation_name')
 			->from('participants')
 			->join('groups', 'groups.id = participants.group_id')
@@ -100,7 +121,9 @@ class Id_card extends MY_Controller
 
 		$missing_qr = 0;
 		foreach ($participants as &$participant) {
-			$participant['card_name'] = $this->shorten_name($participant['name'], (int) $template['fields']['name']['max_chars']);
+			foreach ($sides as $side => $layout) {
+				$participant['card_names'][$side] = $this->shorten_name($participant['name'], (int) $layout['fields']['name']['max_chars']);
+			}
 			if ($include_qr) {
 				$participant['qr_value'] = '';
 				try {
@@ -119,6 +142,7 @@ class Id_card extends MY_Controller
 		$this->render('id_cards/print', array(
 			'title' => 'Pratinjau ID Card',
 			'template' => $template,
+			'sides' => $sides,
 			'participants' => $participants,
 			'include_qr' => $include_qr,
 			'missing_qr' => $missing_qr,
@@ -173,15 +197,20 @@ class Id_card extends MY_Controller
 		unset($field);
 	}
 
-	private function template_key()
+	private function validate_side($side)
 	{
-		return 'id_card_template_group_' . (int) $this->group['id'];
+		if ($side !== 'front' && $side !== 'back') show_404();
 	}
 
-	private function template()
+	private function template_key($side = 'front')
 	{
-		$stored = $this->Settings_model->get($this->template_key());
-		if ($stored === '' && $this->group['is_system'] && $this->group['kind'] === 'participant') {
+		return 'id_card_template_group_' . (int) $this->group['id'] . ($side === 'back' ? '_back' : '');
+	}
+
+	private function template($side = 'front')
+	{
+		$stored = $this->Settings_model->get($this->template_key($side));
+		if ($side === 'front' && $stored === '' && $this->group['is_system'] && $this->group['kind'] === 'participant') {
 			$stored = $this->Settings_model->get('id_card_template');
 		}
 		$saved = json_decode($stored, TRUE);
@@ -189,6 +218,8 @@ class Id_card extends MY_Controller
 		$template = $saved + array('frame' => '', 'width' => 0, 'height' => 0, 'print_width' => 54);
 		$template['fields'] = $this->fields;
 		foreach ($this->fields as $key => $defaults) {
+			if ($side === 'back') $defaults['enabled'] = FALSE;
+			$template['fields'][$key] = $defaults;
 			if (isset($saved['fields'][$key]) && is_array($saved['fields'][$key])) {
 				$template['fields'][$key] = array_replace($defaults, $saved['fields'][$key]);
 			}
@@ -196,9 +227,9 @@ class Id_card extends MY_Controller
 		return $template;
 	}
 
-	private function posted_layout()
+	private function posted_layout($shared_width = NULL)
 	{
-		$width = filter_var($this->input->post('print_width'), FILTER_VALIDATE_FLOAT);
+		$width = $shared_width ?? filter_var($this->input->post('print_width'), FILTER_VALIDATE_FLOAT);
 		$raw = $this->input->post('fields');
 		if ($width === FALSE || $width < 30 || $width > 200 || ! is_array($raw)) {
 			return array('error' => 'Lebar cetak harus antara 30 dan 200 mm.');
@@ -243,7 +274,7 @@ class Id_card extends MY_Controller
 		return array('fields' => $fields, 'print_width' => round($width, 2));
 	}
 
-	private function save_template($template)
+	private function save_template($template, $side = 'front')
 	{
 		$previous = $this->frame_path($template);
 		$new_path = FALSE;
@@ -283,7 +314,7 @@ class Id_card extends MY_Controller
 		$stored = $template;
 		foreach ($stored['fields'] as &$field) unset($field['sample'], $field['label']);
 		unset($field);
-		if ( ! $this->Settings_model->set($this->template_key(), json_encode($stored))) {
+		if ( ! $this->Settings_model->set($this->template_key($side), json_encode($stored))) {
 			if ($new_path) @unlink($new_path);
 			throw new RuntimeException('Template ID Card tidak dapat disimpan.');
 		}
