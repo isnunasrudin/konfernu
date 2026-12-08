@@ -87,16 +87,18 @@
 	function fileName(card, extension) {
 		const name = normalizeFilePart(card.dataset.participantName, 72);
 		const address = normalizeFilePart(card.dataset.participantAddress ?? '', 130);
-		const side = extension === 'png' ? card.dataset.side : '';
+		const side = extension === 'pdf' ? '' : card.dataset.side;
 		return ['id-card', card.dataset.participantId, name, address, side].filter(Boolean).join('-') + '.' + extension;
 	}
 
-	function encodeCard(canvas, asPdf) {
+	function encodeCard(canvas, format) {
+		const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+		const quality = format === 'pdf' ? 0.94 : 0.85;
 		return new Promise(function (resolve, reject) {
 			canvas.toBlob(function (blob) {
-				if (blob) resolve(blob);
+				if (blob && blob.type === mimeType) resolve(blob);
 				else reject(new Error('Gambar gagal dibuat pada ukuran asli template.'));
-			}, asPdf ? 'image/jpeg' : 'image/png', asPdf ? 0.94 : undefined);
+			}, mimeType, quality);
 		});
 	}
 
@@ -147,8 +149,8 @@
 				const height = Number(card.dataset.height);
 				if (canvas.width !== width) canvas.width = width;
 				if (canvas.height !== height) canvas.height = height;
-				drawCard(canvas, card, asPdf);
-				const image = await encodeCard(canvas, asPdf);
+				drawCard(canvas, card, format !== 'png');
+				const image = await encodeCard(canvas, format);
 				if (asPdf) {
 					const pdfWidth = Number(card.dataset.pdfWidth);
 					const pdfHeight = Number(card.dataset.pdfHeight);
@@ -171,15 +173,16 @@
 						pdf = null;
 					}
 				} else if (useZip) {
-					files[fileName(card, 'png')] = new Uint8Array(await image.arrayBuffer());
+					files[fileName(card, format)] = new Uint8Array(await image.arrayBuffer());
 				} else {
-					download(image, fileName(card, 'png'));
+					download(image, fileName(card, format));
 				}
 			}
 
 			if (useZip) {
 				const archive = window.fflate.zipSync(files, { level: 0 });
-				download(new Blob([archive], { type: 'application/zip' }), asPdf ? 'id-card-pdf-batch.zip' : 'id-card-batch.zip');
+				const archiveName = format === 'png' ? 'id-card-batch.zip' : 'id-card-' + format + '-batch.zip';
+				download(new Blob([archive], { type: 'application/zip' }), archiveName);
 			}
 			status.hidden = true;
 		} catch (error) {

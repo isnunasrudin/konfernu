@@ -1,7 +1,7 @@
 {
-  "version": "1.33.3",
+  "version": "1.34.0",
   "min_php": "7.4",
   "notes": [
-    "Nama file ID Card PDF dan PNG mencantumkan nama partisipan dan alamat atau delegasi dalam format yang dinormalisasi."
+    "ID Card bisa diunduh sebagai JPG terkompresi, satu per satu atau dalam ZIP."
   ]
 }

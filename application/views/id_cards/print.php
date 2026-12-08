@@ -14,6 +14,7 @@ $use_zip = $batch || isset($layouts[$participants[0]['group_id']]['back']);
 		</div>
 		<div class="flex flex-wrap gap-2" id="id-card-downloads">
 			<button class="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold disabled:opacity-50" data-download-format="png" type="button" <?= $missing_qr ? 'disabled' : '' ?>><i class="fa-solid fa-download" aria-hidden="true"></i> <?= $use_zip ? 'Unduh PNG (ZIP)' : 'Unduh PNG' ?></button>
+			<button class="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold disabled:opacity-50" data-download-format="jpg" type="button" <?= $missing_qr ? 'disabled' : '' ?>><i class="fa-solid fa-download" aria-hidden="true"></i> <?= $use_zip ? 'Unduh JPG (ZIP)' : 'Unduh JPG' ?></button>
 			<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" data-download-format="pdf" type="button" <?= $missing_qr ? 'disabled' : '' ?>><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> <?= $batch ? 'Unduh PDF (ZIP)' : 'Unduh PDF' ?></button>
 		</div>
 		<?php if ($missing_qr): ?>
