@@ -78,11 +78,17 @@
 		}
 	}
 
+	function normalizeFilePart(value, maxBytes) {
+		const normalized = value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-|-$/g, '');
+		const { read } = new TextEncoder().encodeInto(normalized, new Uint8Array(maxBytes));
+		return normalized.slice(0, read).replace(/-$/, '');
+	}
+
 	function fileName(card, extension) {
-		const name = card.dataset.participantName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim();
-		const shortName = Array.from(name).slice(0, 60).join('');
-		const side = extension === 'png' && card.dataset.side ? '-' + card.dataset.side : '';
-		return 'id-card-' + card.dataset.participantId + (shortName ? '-' + shortName : '') + side + '.' + extension;
+		const name = normalizeFilePart(card.dataset.participantName, 72);
+		const address = normalizeFilePart(card.dataset.participantAddress ?? '', 130);
+		const side = extension === 'png' ? card.dataset.side : '';
+		return ['id-card', card.dataset.participantId, name, address, side].filter(Boolean).join('-') + '.' + extension;
 	}
 
 	function encodeCard(canvas, asPdf) {

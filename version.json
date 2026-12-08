@@ -1,7 +1,7 @@
 {
-  "version": "1.33.2",
+  "version": "1.33.3",
   "min_php": "7.4",
   "notes": [
-    "PDF ID Card memakai JPG kualitas tinggi dengan resolusi asli template untuk mengurangi ukuran file."
+    "Nama file ID Card PDF dan PNG mencantumkan nama partisipan dan alamat atau delegasi dalam format yang dinormalisasi."
   ]
 }

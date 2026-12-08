@@ -43,7 +43,7 @@ $use_zip = $batch || isset($layouts[$participants[0]['group_id']]['back']);
 						'group' => $participant['group_name']
 					); ?>
 					<?php if ($two_sided): ?><p class="mb-2 text-sm font-semibold"><?= ucfirst($label) ?></p><?php endif; ?>
-					<article class="id-card-canvas id-card-output" aria-label="ID Card <?= html_escape($participant['name']) ?>, <?= $label ?>" data-side="<?= $two_sided ? $label : '' ?>" data-pdf-width="<?= $pdf_width ?>" data-pdf-height="<?= $pdf_height ?>" style="--card-preview-width:<?= $pdf_width ?>mm" data-width="<?= (int) $layout['width'] ?>" data-height="<?= (int) $layout['height'] ?>" data-participant-id="<?= (int) $participant['id'] ?>" data-participant-name="<?= html_escape($participant['name']) ?>">
+					<article class="id-card-canvas id-card-output" aria-label="ID Card <?= html_escape($participant['name']) ?>, <?= $label ?>" data-side="<?= $two_sided ? $label : '' ?>" data-pdf-width="<?= $pdf_width ?>" data-pdf-height="<?= $pdf_height ?>" style="--card-preview-width:<?= $pdf_width ?>mm" data-width="<?= (int) $layout['width'] ?>" data-height="<?= (int) $layout['height'] ?>" data-participant-id="<?= (int) $participant['id'] ?>" data-participant-name="<?= html_escape($participant['name']) ?>" data-participant-address="<?= html_escape(trim((string) $participant['address']) ?: ($participant['delegation_name'] ?? '')) ?>">
 						<img class="id-card-frame" src="<?= site_url('id_card/frame/' . $group_id . ($side === 'back' ? '/back' : '')) ?>" width="<?= (int) $layout['width'] ?>" height="<?= (int) $layout['height'] ?>" alt="">
 						<?php foreach ($layout['fields'] as $key => $field): ?>
 							<?php if ($key === 'qr'): ?>
