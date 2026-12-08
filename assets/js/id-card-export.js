@@ -39,11 +39,15 @@
 		}
 	}
 
-	function drawCard(canvas, card) {
+	function drawCard(canvas, card, opaque) {
 		const bounds = card.getBoundingClientRect();
 		const context = canvas.getContext('2d');
 		context.setTransform(canvas.width / bounds.width, 0, 0, canvas.height / bounds.height, 0, 0);
 		context.clearRect(0, 0, bounds.width, bounds.height);
+		if (opaque) {
+			context.fillStyle = '#fff';
+			context.fillRect(0, 0, bounds.width, bounds.height);
+		}
 
 		for (const layer of card.children) {
 			const rect = layer.getBoundingClientRect();
@@ -81,12 +85,12 @@
 		return 'id-card-' + card.dataset.participantId + (shortName ? '-' + shortName : '') + side + '.' + extension;
 	}
 
-	function encodePng(canvas) {
+	function encodeCard(canvas, asPdf) {
 		return new Promise(function (resolve, reject) {
 			canvas.toBlob(function (blob) {
 				if (blob) resolve(blob);
-				else reject(new Error('PNG gagal dibuat pada ukuran asli template.'));
-			}, 'image/png');
+				else reject(new Error('Gambar gagal dibuat pada ukuran asli template.'));
+			}, asPdf ? 'image/jpeg' : 'image/png', asPdf ? 0.94 : undefined);
 		});
 	}
 
@@ -137,8 +141,8 @@
 				const height = Number(card.dataset.height);
 				if (canvas.width !== width) canvas.width = width;
 				if (canvas.height !== height) canvas.height = height;
-				drawCard(canvas, card);
-				const png = await encodePng(canvas);
+				drawCard(canvas, card, asPdf);
+				const image = await encodeCard(canvas, asPdf);
 				if (asPdf) {
 					const pdfWidth = Number(card.dataset.pdfWidth);
 					const pdfHeight = Number(card.dataset.pdfHeight);
@@ -152,8 +156,8 @@
 					} else {
 						pdf.addPage(pageSize, orientation);
 					}
-					pdf.addImage(new Uint8Array(await png.arrayBuffer()), 'PNG',
-						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'MEDIUM');
+					pdf.addImage(new Uint8Array(await image.arrayBuffer()), 'JPEG',
+						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight);
 					if (cards[index + 1]?.dataset.participantId !== card.dataset.participantId) {
 						const name = fileName(card, 'pdf');
 						if (useZip) files[name] = new Uint8Array(pdf.output('arraybuffer'));
@@ -161,9 +165,9 @@
 						pdf = null;
 					}
 				} else if (useZip) {
-					files[fileName(card, 'png')] = new Uint8Array(await png.arrayBuffer());
+					files[fileName(card, 'png')] = new Uint8Array(await image.arrayBuffer());
 				} else {
-					download(png, fileName(card, 'png'));
+					download(image, fileName(card, 'png'));
 				}
 			}
 
