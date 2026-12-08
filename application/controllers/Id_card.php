@@ -6,12 +6,14 @@ class Id_card extends MY_Controller
 	private const FRAME_MAX_KB = 10240;
 
 	private $group;
-	private $fields = array(
+	private const DEFAULT_FIELDS = array(
 		'name' => array('label' => 'Nama', 'sample' => 'Lorem Ipsum Dolor', 'x' => 8, 'y' => 52, 'size' => 8, 'weight' => 700, 'enabled' => TRUE, 'max_chars' => NULL),
 		'title' => array('label' => 'Jabatan', 'sample' => 'Sit Amet', 'x' => 8, 'y' => 64, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
 		'delegation' => array('label' => 'Delegasi', 'sample' => 'Consectetur Adipiscing', 'x' => 8, 'y' => 72, 'size' => 5, 'weight' => 500, 'enabled' => TRUE),
 		'group' => array('label' => 'Klasifikasi', 'sample' => 'Elit', 'x' => 8, 'y' => 82, 'size' => 4, 'weight' => 700, 'enabled' => FALSE)
 	);
+
+	private $fields = self::DEFAULT_FIELDS;
 
 	public function __construct()
 	{
@@ -75,56 +77,67 @@ class Id_card extends MY_Controller
 			->set_output(file_get_contents($path));
 	}
 
-	public function cetak($group_id)
+	public function cetak($group_id = NULL)
 	{
 		if ($this->input->method() !== 'post') show_404();
-		$this->select_group($group_id);
-		$template = $this->template();
-		if ( ! $this->frame_path($template)) {
-			$this->session->set_flashdata('error', 'Simpan bingkai ID Card terlebih dahulu.');
-			redirect('id_card/index/' . $this->group['id']);
+		$from_list = $group_id === NULL;
+		$return_path = $from_list ? 'partisipan' : 'id_card/index/' . (int) $group_id;
+		$layouts = array();
+
+		if ($from_list) {
+			$selected = $this->input->post('participant_ids');
+			if ( ! is_string($selected) || ! preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*)*$/D', $selected)) {
+				$this->session->set_flashdata('error', 'Pilih partisipan aktif untuk mengunduh ID Card.');
+				redirect($return_path);
+			}
+			$participant_ids = array_values(array_unique(array_map('intval', explode(',', $selected))));
+		} else {
+			$this->select_group($group_id);
+			$delegation_id = $this->filter_id('delegation_id', 'delegations');
+			$participant_id = $this->filter_id('participant_id', 'participants');
 		}
 
-		$delegation_id = $this->filter_id('delegation_id', 'delegations');
-		$participant_id = $this->filter_id('participant_id', 'participants');
-		$sides = array('front' => $template);
-		$include_qr = ! empty($template['fields']['qr']['enabled']);
-		if ($this->input->post('sides') !== 'front') {
-			$back = $this->template('back');
-			if ($back['frame']) {
-				if ( ! $this->frame_path($back)) {
-					$this->session->set_flashdata('error', 'Bingkai belakang tidak ditemukan. Unggah ulang bingkai atau pilih sisi depan saja.');
-					redirect('id_card/index/' . $this->group['id'] . '/back');
-				}
-				$sides['back'] = $back;
-				$include_qr = $include_qr || ! empty($back['fields']['qr']['enabled']);
-			}
-		}
-		$this->db->select('participants.id, participants.name, participants.title, participants.address, participants.photo_path, groups.name AS group_name, delegations.name AS delegation_name')
+		$this->db->select('participants.id, participants.group_id, participants.name, participants.title, participants.address, participants.photo_path, groups.name AS group_name, delegations.name AS delegation_name')
+			->select("(SELECT c.qr_token_ciphertext FROM credentials c
+				WHERE c.participant_id = participants.id AND c.method = 'qr' AND c.is_active = 1
+				ORDER BY c.id DESC LIMIT 1) AS qr_token_ciphertext", FALSE)
 			->from('participants')
 			->join('groups', 'groups.id = participants.group_id')
 			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
 			->where('participants.is_active', 1)->where('participants.deleted_at', NULL);
-		if ($include_qr) {
-			$this->db->select("(SELECT c.qr_token_ciphertext FROM credentials c
-				WHERE c.participant_id = participants.id AND c.method = 'qr' AND c.is_active = 1
-				ORDER BY c.id DESC LIMIT 1) AS qr_token_ciphertext", FALSE);
+		if ($from_list) {
+			$this->db->where_in('participants.id', $participant_ids);
+		} else {
+			$this->db->where('participants.group_id', (int) $group_id);
+			if ($delegation_id) $this->db->where('participants.delegation_id', $delegation_id);
+			if ($participant_id) $this->db->where('participants.id', $participant_id);
 		}
-		$this->db->where('participants.group_id', $this->group['id']);
-		if ($delegation_id) $this->db->where('participants.delegation_id', $delegation_id);
-		if ($participant_id) $this->db->where('participants.id', $participant_id);
 		$participants = $this->db->order_by('participants.name')->order_by('participants.id')->get()->result_array();
-		if ( ! $participants) {
-			$this->session->set_flashdata('error', 'Tidak ada partisipan aktif yang cocok dengan pilihan ID Card.');
-			redirect('id_card/index/' . $this->group['id']);
+		if ( ! $participants || ($from_list && count($participants) !== count($participant_ids))) {
+			$this->session->set_flashdata('error', 'Pilihan ID Card berisi partisipan yang sudah tidak tersedia atau nonaktif. Pilih kembali dari daftar.');
+			redirect($return_path);
 		}
 
+		try {
+			foreach (array_unique(array_column($participants, 'group_id')) as $id) {
+				if ($from_list) $this->select_group($id);
+				$layouts[$id] = $this->export_layouts($this->input->post('sides') !== 'front');
+			}
+		} catch (RuntimeException $exception) {
+			$this->session->set_flashdata('error', $exception->getMessage());
+			redirect($return_path);
+		}
+
+		$include_qr = FALSE;
 		$missing_qr = 0;
 		foreach ($participants as &$participant) {
-			foreach ($sides as $side => $layout) {
+			$needs_qr = FALSE;
+			foreach ($layouts[$participant['group_id']] as $side => $layout) {
+				$needs_qr = $needs_qr || ! empty($layout['fields']['qr']['enabled']);
 				$participant['card_names'][$side] = $this->shorten_name($participant['name'], (int) $layout['fields']['name']['max_chars']);
 			}
-			if ($include_qr) {
+			if ($needs_qr) {
+				$include_qr = TRUE;
 				$participant['qr_value'] = '';
 				try {
 					if ($participant['qr_token_ciphertext']) {
@@ -141,13 +154,32 @@ class Id_card extends MY_Controller
 		$this->output->set_header('Cache-Control: private, no-store');
 		$this->render('id_cards/print', array(
 			'title' => 'Pratinjau ID Card',
-			'template' => $template,
-			'sides' => $sides,
+			'layouts' => $layouts,
+			'return_path' => $return_path,
+			'from_list' => $from_list,
 			'participants' => $participants,
 			'include_qr' => $include_qr,
-			'missing_qr' => $missing_qr,
-			'group' => $this->group
+			'missing_qr' => $missing_qr
 		), 'print');
+	}
+
+	private function export_layouts($include_back)
+	{
+		$front = $this->template();
+		if ( ! $this->frame_path($front)) {
+			throw new RuntimeException('Simpan bingkai depan ID Card untuk kelompok ' . $this->group['name'] . ' terlebih dahulu.');
+		}
+		$sides = array('front' => $front);
+		if ($include_back) {
+			$back = $this->template('back');
+			if ($back['frame']) {
+				if ( ! $this->frame_path($back)) {
+					throw new RuntimeException('Bingkai belakang kelompok ' . $this->group['name'] . ' tidak ditemukan. Unggah ulang atau pilih sisi depan saja.');
+				}
+				$sides['back'] = $back;
+			}
+		}
+		return $sides;
 	}
 
 	private function shorten_name($name, $limit)
@@ -176,6 +208,7 @@ class Id_card extends MY_Controller
 	{
 		$this->group = $this->db->get_where('groups', array('id' => (int) $id))->row_array();
 		if ( ! $this->group) show_404();
+		$this->fields = self::DEFAULT_FIELDS;
 
 		if ($this->group['kind'] === 'guest') {
 			unset($this->fields['title'], $this->fields['delegation']);

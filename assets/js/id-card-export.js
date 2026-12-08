@@ -6,8 +6,6 @@
 	const cards = Array.from(document.querySelectorAll('.id-card-output'));
 	const batch = new Set(cards.map(function (card) { return card.dataset.participantId; })).size > 1;
 	const status = document.getElementById('id-card-export-status');
-	const pdfWidth = Number(toolbar.dataset.pdfWidth);
-	const pdfHeight = Number(toolbar.dataset.pdfHeight);
 
 	try {
 		for (const qr of document.querySelectorAll('[data-attendance-qr]')) {
@@ -124,8 +122,6 @@
 			if (document.fonts) await document.fonts.ready;
 			const canvas = document.createElement('canvas');
 			const files = Object.create(null);
-			const pageSize = [pdfWidth, pdfHeight];
-			const orientation = pdfWidth > pdfHeight ? 'landscape' : 'portrait';
 			let pdf;
 
 			for (const [index, card] of cards.entries()) {
@@ -137,26 +133,27 @@
 					return;
 				}
 
-				const sourceWidth = Number(card.dataset.width);
-				const sourceHeight = Number(card.dataset.height);
-				const millimetersPerPixel = Math.min(pdfWidth / sourceWidth, pdfHeight / sourceHeight);
-				const scale = asPdf ? Math.min(1, millimetersPerPixel * 300 / 25.4) : 1;
-				const width = Math.max(1, Math.round(sourceWidth * scale));
-				const height = Math.max(1, Math.round(sourceHeight * scale));
+				const width = Number(card.dataset.width);
+				const height = Number(card.dataset.height);
 				if (canvas.width !== width) canvas.width = width;
 				if (canvas.height !== height) canvas.height = height;
 				drawCard(canvas, card);
 				const png = await encodePng(canvas);
 				if (asPdf) {
-					const imageWidth = sourceWidth * millimetersPerPixel;
-					const imageHeight = sourceHeight * millimetersPerPixel;
+					const pdfWidth = Number(card.dataset.pdfWidth);
+					const pdfHeight = Number(card.dataset.pdfHeight);
+					const pageSize = [pdfWidth, pdfHeight];
+					const orientation = pdfWidth > pdfHeight ? 'landscape' : 'portrait';
+					const millimetersPerPixel = Math.min(pdfWidth / width, pdfHeight / height);
+					const imageWidth = width * millimetersPerPixel;
+					const imageHeight = height * millimetersPerPixel;
 					if (!pdf) {
-						pdf = new window.jspdf.jsPDF({ unit: 'mm', format: pageSize, orientation, compress: true });
+						pdf = new window.jspdf.jsPDF({ unit: 'mm', format: pageSize, orientation, compress: false });
 					} else {
 						pdf.addPage(pageSize, orientation);
 					}
 					pdf.addImage(new Uint8Array(await png.arrayBuffer()), 'PNG',
-						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'FAST');
+						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'NONE');
 					if (cards[index + 1]?.dataset.participantId !== card.dataset.participantId) {
 						const name = fileName(card, 'pdf');
 						if (useZip) files[name] = new Uint8Array(pdf.output('arraybuffer'));

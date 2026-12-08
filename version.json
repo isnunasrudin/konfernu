@@ -1,7 +1,7 @@
 {
-  "version": "1.32.1",
+  "version": "1.33.0",
   "min_php": "7.4",
   "notes": [
-    "Unduhan massal PDF ID Card dari Kelompok mengemas satu PDF per partisipan dalam satu ZIP."
+    "Admin dapat mencentang partisipan dari beberapa kelompok untuk mengunduh ID Card secara massal."
   ]
 }

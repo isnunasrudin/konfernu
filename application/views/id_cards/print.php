@@ -1,23 +1,18 @@
 <?php
-$width = (float) $template['print_width'];
-$image_width = (int) $template['width'];
-$image_height = (int) $template['height'];
-$two_sided = isset($sides['back']);
 $batch = count($participants) > 1;
-$use_zip = $two_sided || $batch;
-$pdf_height = $width * $image_height / max(1, $image_width);
+$use_zip = $batch || isset($layouts[$participants[0]['group_id']]['back']);
 ?>
 <style>
-	.id-card-output { width: min(<?= $width ?>mm, calc(100vw - 2.5rem)); }
+	.id-card-output { width: min(var(--card-preview-width), calc(100vw - 2.5rem)); }
 </style>
 <header class="id-card-toolbar border-b border-[var(--line)] bg-white">
 	<div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
 		<div>
-			<a class="text-sm font-semibold text-[var(--brand)]" href="<?= site_url('id_card/index/' . (int) $group['id']) ?>">Kembali ke editor</a>
+			<a class="text-sm font-semibold text-[var(--brand)]" href="<?= site_url($return_path) ?>">Kembali ke <?= $from_list ? 'Partisipan' : 'editor' ?></a>
 			<h1 class="mt-1 text-xl font-bold">Pratinjau <?= count($participants) ?> ID Card</h1>
-			<p class="mt-1 text-sm text-[var(--muted)]"><?= $two_sided ? 'Depan dan belakang' : 'Sisi depan' ?> · PDF <?= $width ?> × <?= round($pdf_height, 2) ?> mm per halaman</p>
+			<p class="mt-1 text-sm text-[var(--muted)]"><?= $batch ? 'Satu PDF per partisipan dalam satu ZIP.' : 'Pilih format unduhan ID Card.' ?></p>
 		</div>
-		<div class="flex flex-wrap gap-2" id="id-card-downloads" data-pdf-width="<?= $width ?>" data-pdf-height="<?= $pdf_height ?>">
+		<div class="flex flex-wrap gap-2" id="id-card-downloads">
 			<button class="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold disabled:opacity-50" data-download-format="png" type="button" <?= $missing_qr ? 'disabled' : '' ?>><i class="fa-solid fa-download" aria-hidden="true"></i> <?= $use_zip ? 'Unduh PNG (ZIP)' : 'Unduh PNG' ?></button>
 			<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" data-download-format="pdf" type="button" <?= $missing_qr ? 'disabled' : '' ?>><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> <?= $batch ? 'Unduh PDF (ZIP)' : 'Unduh PDF' ?></button>
 		</div>
@@ -29,6 +24,13 @@ $pdf_height = $width * $image_height / max(1, $image_width);
 </header>
 <main class="id-card-sheet mx-auto flex max-w-5xl flex-wrap items-start justify-center gap-6 p-5">
 	<?php foreach ($participants as $participant): ?>
+		<?php
+		$group_id = (int) $participant['group_id'];
+		$sides = $layouts[$group_id];
+		$two_sided = isset($sides['back']);
+		$pdf_width = (float) $sides['front']['print_width'];
+		$pdf_height = $pdf_width * (int) $sides['front']['height'] / max(1, (int) $sides['front']['width']);
+		?>
 		<section class="flex flex-wrap items-start justify-center gap-3" aria-label="<?= html_escape($participant['name']) ?>">
 			<?php foreach ($sides as $side => $layout): ?>
 				<?php $label = $side === 'back' ? 'belakang' : 'depan'; ?>
@@ -41,8 +43,8 @@ $pdf_height = $width * $image_height / max(1, $image_width);
 						'group' => $participant['group_name']
 					); ?>
 					<?php if ($two_sided): ?><p class="mb-2 text-sm font-semibold"><?= ucfirst($label) ?></p><?php endif; ?>
-					<article class="id-card-canvas id-card-output" aria-label="ID Card <?= html_escape($participant['name']) ?>, <?= $label ?>" data-side="<?= $two_sided ? $label : '' ?>" data-width="<?= (int) $layout['width'] ?>" data-height="<?= (int) $layout['height'] ?>" data-participant-id="<?= (int) $participant['id'] ?>" data-participant-name="<?= html_escape($participant['name']) ?>">
-						<img class="id-card-frame" src="<?= site_url('id_card/frame/' . (int) $group['id'] . ($side === 'back' ? '/back' : '')) ?>" width="<?= (int) $layout['width'] ?>" height="<?= (int) $layout['height'] ?>" alt="">
+					<article class="id-card-canvas id-card-output" aria-label="ID Card <?= html_escape($participant['name']) ?>, <?= $label ?>" data-side="<?= $two_sided ? $label : '' ?>" data-pdf-width="<?= $pdf_width ?>" data-pdf-height="<?= $pdf_height ?>" style="--card-preview-width:<?= $pdf_width ?>mm" data-width="<?= (int) $layout['width'] ?>" data-height="<?= (int) $layout['height'] ?>" data-participant-id="<?= (int) $participant['id'] ?>" data-participant-name="<?= html_escape($participant['name']) ?>">
+						<img class="id-card-frame" src="<?= site_url('id_card/frame/' . $group_id . ($side === 'back' ? '/back' : '')) ?>" width="<?= (int) $layout['width'] ?>" height="<?= (int) $layout['height'] ?>" alt="">
 						<?php foreach ($layout['fields'] as $key => $field): ?>
 							<?php if ($key === 'qr'): ?>
 								<?php if ($field['enabled'] && $participant['qr_value'] !== ''): ?>

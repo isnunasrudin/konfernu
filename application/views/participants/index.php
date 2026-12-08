@@ -84,15 +84,36 @@
 			<a class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--brand)]" href="<?= site_url('partisipan') ?>?<?= $archived ? 'arsip=1&amp;' : '' ?>reset_filter=1">Reset</a>
 		<?php endif; ?>
 	</form>
+	<?php if ( ! $archived && $participants): ?>
+		<?= form_open('id_card/cetak', array('id' => 'participant-card-batch', 'class' => 'flex flex-wrap items-center gap-3 border-b border-[var(--line)] px-4 py-3')) ?>
+			<input type="hidden" name="participant_ids" value="">
+			<label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+				<input class="size-4 accent-[var(--brand)]" type="checkbox" id="participant-card-select-all">
+				Pilih semua yang tampil
+			</label>
+			<span class="text-sm text-[var(--muted)]" id="participant-card-selection-count" role="status">0 dipilih</span>
+			<label class="sr-only" for="participant-card-sides">Sisi kartu</label>
+			<select class="min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 text-sm" id="participant-card-sides" name="sides">
+				<option value="both">Depan dan belakang jika tersedia</option>
+				<option value="front">Depan saja</option>
+			</select>
+			<button class="min-h-11 rounded-lg bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-50" type="submit" disabled><i class="fa-solid fa-id-card mr-2" aria-hidden="true"></i>Pratinjau unduhan ID Card</button>
+		<?= form_close() ?>
+	<?php endif; ?>
 	<?php if ($search !== '' || $group_id): ?>
 		<p class="border-b border-[var(--line)] px-5 py-3 text-sm text-[var(--muted)]"><?= count($participants) ?> partisipan ditemukan</p>
 	<?php endif; ?>
 	<div class="overflow-x-auto">
 		<table class="w-full min-w-[960px] text-left text-sm">
-			<thead class="bg-[var(--surface-muted)] text-[11px] uppercase tracking-wide text-[var(--muted)]"><tr><th class="px-5 py-3 font-bold">Nama</th><th class="px-5 py-3 font-bold">Klasifikasi</th><th class="px-5 py-3 font-bold">Jabatan / Alamat</th><th class="px-5 py-3 font-bold">Delegasi</th><th class="px-5 py-3 font-bold">Status</th><th class="px-5 py-3 font-bold">Kartu / QR</th><th class="px-5 py-3"><span class="sr-only">Aksi</span></th></tr></thead>
+			<thead class="bg-[var(--surface-muted)] text-[11px] uppercase tracking-wide text-[var(--muted)]"><tr><?php if ( ! $archived): ?><th class="px-4 py-3 font-bold" scope="col">Pilih</th><?php endif; ?><th class="px-5 py-3 font-bold">Nama</th><th class="px-5 py-3 font-bold">Klasifikasi</th><th class="px-5 py-3 font-bold">Jabatan / Alamat</th><th class="px-5 py-3 font-bold">Delegasi</th><th class="px-5 py-3 font-bold">Status</th><th class="px-5 py-3 font-bold">Kartu / QR</th><th class="px-5 py-3"><span class="sr-only">Aksi</span></th></tr></thead>
 			<tbody class="divide-y divide-[var(--line)]">
 			<?php foreach ($participants as $person): ?>
 				<tr class="hover:bg-[var(--surface)]">
+					<?php if ( ! $archived): ?>
+						<td class="px-4 py-4">
+							<?php if ($person['is_active']): ?><input class="size-4 accent-[var(--brand)]" type="checkbox" data-participant-card-id="<?= (int) $person['id'] ?>" aria-label="Pilih <?= html_escape($person['name']) ?> untuk unduhan ID Card"><?php endif; ?>
+						</td>
+					<?php endif; ?>
 					<td class="px-5 py-4 font-semibold"><?= html_escape($person['name']) ?></td>
 					<td class="px-5 py-4"><?= html_escape($person['group_name']) ?></td>
 					<td class="max-w-64 px-5 py-4 text-[var(--muted)]"><?= html_escape($person['kind'] !== 'guest' ? ($person['title'] ?: '—') : ($person['address'] ?: '—')) ?></td>
@@ -160,7 +181,7 @@
 					</td>
 				</tr>
 			<?php endforeach; ?>
-			<?php if (empty($participants)): ?><tr><td class="px-5 py-14 text-center text-sm text-[var(--muted)]" colspan="7"><?= $search !== '' || $group_id ? 'Tidak ada partisipan yang cocok. Coba kata kunci lain atau reset filter.' : ($archived ? 'Belum ada partisipan di arsip.' : 'Belum ada partisipan.') ?></td></tr><?php endif; ?>
+			<?php if (empty($participants)): ?><tr><td class="px-5 py-14 text-center text-sm text-[var(--muted)]" colspan="<?= $archived ? 7 : 8 ?>"><?= $search !== '' || $group_id ? 'Tidak ada partisipan yang cocok. Coba kata kunci lain atau reset filter.' : ($archived ? 'Belum ada partisipan di arsip.' : 'Belum ada partisipan.') ?></td></tr><?php endif; ?>
 			</tbody>
 		</table>
 	</div>
@@ -170,6 +191,31 @@
 )); ?>
 
 <script>
+(function () {
+	const form = document.getElementById('participant-card-batch');
+	if (!form) return;
+	const boxes = Array.from(document.querySelectorAll('[data-participant-card-id]'));
+	const all = document.getElementById('participant-card-select-all');
+	const count = document.getElementById('participant-card-selection-count');
+	const submit = form.querySelector('button[type="submit"]');
+	const updateSelection = function () {
+		const selected = boxes.filter(function (box) { return box.checked; });
+		form.elements.participant_ids.value = selected.map(function (box) { return box.dataset.participantCardId; }).join(',');
+		count.textContent = selected.length + ' dipilih';
+		submit.disabled = selected.length === 0;
+		all.checked = selected.length > 0 && selected.length === boxes.length;
+		all.indeterminate = selected.length > 0 && selected.length < boxes.length;
+	};
+	all.disabled = boxes.length === 0;
+	all.addEventListener('change', function () {
+		boxes.forEach(function (box) { box.checked = all.checked; });
+		updateSelection();
+	});
+	boxes.forEach(function (box) { box.addEventListener('change', updateSelection); });
+	window.addEventListener('pageshow', updateSelection);
+	updateSelection();
+}());
+
 document.querySelectorAll('button[popovertarget^="participant-actions-"]').forEach(function (trigger) {
 	const panel = document.getElementById(trigger.getAttribute('popovertarget'));
 	panel.addEventListener('beforetoggle', function (event) {
