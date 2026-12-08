@@ -1,7 +1,7 @@
 {
-  "version": "1.33.0",
+  "version": "1.33.1",
   "min_php": "7.4",
   "notes": [
-    "Admin dapat mencentang partisipan dari beberapa kelompok untuk mengunduh ID Card secara massal."
+    "PDF ID Card memakai kompresi gambar lossless dengan resolusi asli dan transparansi."
   ]
 }

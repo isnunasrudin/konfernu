@@ -153,7 +153,7 @@
 						pdf.addPage(pageSize, orientation);
 					}
 					pdf.addImage(new Uint8Array(await png.arrayBuffer()), 'PNG',
-						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'NONE');
+						(pdfWidth - imageWidth) / 2, (pdfHeight - imageHeight) / 2, imageWidth, imageHeight, undefined, 'MEDIUM');
 					if (cards[index + 1]?.dataset.participantId !== card.dataset.participantId) {
 						const name = fileName(card, 'pdf');
 						if (useZip) files[name] = new Uint8Array(pdf.output('arraybuffer'));
