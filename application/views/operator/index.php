@@ -32,7 +32,7 @@
 		</div>
 		<section class="mt-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-6" aria-labelledby="operator-search-title">
 			<h2 class="font-semibold" id="operator-search-title">Cari partisipan</h2>
-			<form class="mt-3 flex flex-col gap-2 sm:flex-row" id="operator-participant-search" action="<?= site_url('operator/search_participants') ?>">
+			<form class="mt-3 flex flex-col gap-2 sm:flex-row" id="operator-participant-search" action="<?= site_url('operator/search_participants') ?>" data-event-open="<?= $event['is_open'] ? '1' : '0' ?>">
 				<input type="hidden" name="event_id" value="<?= (int) $event['id'] ?>">
 				<label class="sr-only" for="operator-search-query">Nama atau delegasi</label>
 				<input class="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--line)] px-3 text-sm" id="operator-search-query" name="q" type="search" placeholder="Cari nama atau delegasi" minlength="2" maxlength="100" required>
@@ -115,9 +115,10 @@
 			}
 		}
 	};
-	const sendScan = async function (code, confirm) {
+	const sendScan = async function (code, confirm, participantId) {
 		const body = new FormData();
-		body.append('code', code);
+		if (participantId) body.append('participant_id', participantId);
+		else body.append('code', code);
 		body.append('event_id', form.dataset.eventId);
 		if (confirm) body.append('confirm_mandate', '1');
 		const tokenField = document.querySelector('input[name="<?= $this->security->get_csrf_token_name() ?>"]');
@@ -133,25 +134,38 @@
 		console.info('[Konfernu:operator] scan response received', { httpStatus: response.status, status: data.status, eventId: form.dataset.eventId });
 		return data;
 	};
-	const processScan = async function (code, fromPhone) {
-		if (!code) return;
-		console.info('[Konfernu:operator] scan submitted', { eventId: form.dataset.eventId, codeLength: code.length, confirmMandate: false });
+	const processScan = async function (code, fromPhone, manual) {
+		if (!code && !manual) return;
 		const button = form.querySelector('button[type="submit"]');
-		if (button.disabled || (fromPhone && pendingMandate)) return;
+		if (button.disabled || pendingMandate) {
+			if (manual) manual.onResult('busy', 'Selesaikan presensi yang sedang diproses, lalu coba lagi.');
+			return;
+		}
+		console.info('[Konfernu:operator] scan submitted', { eventId: form.dataset.eventId, codeLength: code.length, manual: !!manual, confirmMandate: false });
+		const participantId = manual ? manual.participantId : null;
+		const complete = function (response) {
+			setResult(response.status, escapeHtml(response.message), response);
+			if (manual) manual.onResult(response.status, response.message);
+		};
 		pendingMandate = null;
 		button.disabled = true;
 		button.textContent = 'Memeriksa…';
 		confirmation.classList.add('hidden');
 		try {
-			const response = await sendScan(code, false);
+			const response = await sendScan(code, false, participantId);
 			if (response.status === 'mandate_required') {
 				pendingMandate = response;
 				result.classList.add('hidden');
 				confirmation.classList.remove('hidden');
-				confirmation.innerHTML = '<h3 class="font-bold" id="mandate-title">Kehadiran melalui mandat</h3><p class="mt-2 text-sm">Kartu milik <strong>' + escapeHtml(response.participant_name) + '</strong>. Penerima mandat <strong>' + escapeHtml(response.representative_name) + '</strong>' + (response.representative_title ? ' · ' + escapeHtml(response.representative_title) : '') + '.</p><button class="mt-4 min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" id="confirm-mandate" type="button">Konfirmasi hadir melalui mandat</button> <button class="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold" id="cancel-mandate" type="button">Batal</button>';
+				confirmation.innerHTML = '<h3 class="font-bold" id="mandate-title">Kehadiran melalui mandat</h3><p class="mt-2 text-sm">Partisipan <strong>' + escapeHtml(response.participant_name) + '</strong>. Penerima mandat <strong>' + escapeHtml(response.representative_name) + '</strong>' + (response.representative_title ? ' · ' + escapeHtml(response.representative_title) : '') + '.</p><button class="mt-4 min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white" id="confirm-mandate" type="button">Konfirmasi hadir melalui mandat</button> <button class="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-bold" id="cancel-mandate" type="button">Batal</button>';
+				if (manual) {
+					confirmation.scrollIntoView({ block: 'nearest' });
+					document.getElementById('confirm-mandate').focus({ preventScroll: true });
+				}
 				document.getElementById('cancel-mandate').addEventListener('click', function () {
 					pendingMandate = null;
 					confirmation.classList.add('hidden');
+					if (manual) manual.onResult('cancelled', 'Absen manual dibatalkan.');
 					if (!fromPhone) codeInput.focus();
 				});
 				document.getElementById('confirm-mandate').addEventListener('click', async function () {
@@ -159,11 +173,11 @@
 					this.textContent = 'Mencatat…';
 					document.getElementById('cancel-mandate').disabled = true;
 					try {
-						const confirmed = await sendScan(pendingMandate.code, true);
-						setResult(confirmed.status, confirmed.message, confirmed);
+						const confirmed = await sendScan(code, true, participantId);
+						complete(confirmed);
 				} catch (error) {
 					console.error('[Konfernu:operator] mandate confirmation request failed', error);
-					setResult('error', 'Koneksi gagal. Silakan pindai ulang.');
+						complete({ status: 'error', message: 'Koneksi gagal. Silakan coba lagi.' });
 				}
 					confirmation.classList.add('hidden');
 					pendingMandate = null;
@@ -171,11 +185,11 @@
 				});
 			} else {
 				pendingMandate = null;
-				setResult(response.status, response.message, response);
+				complete(response);
 			}
 		} catch (error) {
 			console.error('[Konfernu:operator] scan request failed', error);
-			setResult('error', 'Koneksi gagal. Silakan pindai ulang.');
+			complete({ status: 'error', message: 'Koneksi gagal. Silakan coba lagi.' });
 		} finally {
 			codeInput.value = '';
 			button.disabled = false;
@@ -189,6 +203,9 @@
 	});
 	document.addEventListener('web-nfc-read', function (event) {
 		processScan('NFC:' + event.detail.uid, true);
+	});
+	document.addEventListener('manual-attendance', function (event) {
+		processScan('', true, event.detail);
 	});
 	document.addEventListener('camera-qr-read', function (event) {
 		if (pendingMandate || form.querySelector('button[type="submit"]').disabled) {
