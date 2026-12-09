@@ -1,7 +1,7 @@
 {
-  "version": "1.36.0",
+  "version": "1.37.0",
   "min_php": "7.4",
   "notes": [
-    "Sirkulasi dapat mencari partisipan berdasarkan nama atau delegasi dan melihat status presensi pada kegiatan terpilih."
+    "Operator dapat mencatat absen manual dari hasil pencarian Sirkulasi."
   ]
 }

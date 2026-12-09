@@ -17,7 +17,7 @@ class Attendance_model extends CI_Model
 	public function search_participants($event_id, $query)
 	{
 		$event_id = (int) $event_id;
-		return $this->db->select('participants.name, participants.title, groups.name AS group_name, delegations.name AS delegation_name')
+		return $this->db->select('participants.id, participants.name, participants.title, groups.name AS group_name, delegations.name AS delegation_name')
 			->select('enrollment.participant_id IS NOT NULL AS enrolled, presence.id IS NOT NULL AS attended', FALSE)
 			->from('participants')
 			->join('groups', 'groups.id = participants.group_id')
@@ -31,6 +31,16 @@ class Attendance_model extends CI_Model
 
 	public function scan($code, $event_id, $station_id, $operator_id, $confirm_mandate = FALSE)
 	{
+		return $this->record($code, NULL, $event_id, $station_id, $operator_id, $confirm_mandate);
+	}
+
+	public function record_manual($participant_id, $event_id, $station_id, $operator_id, $confirm_mandate = FALSE)
+	{
+		return $this->record('', $participant_id, $event_id, $station_id, $operator_id, $confirm_mandate);
+	}
+
+	private function record($code, $manual_participant_id, $event_id, $station_id, $operator_id, $confirm_mandate)
+	{
 		$this->db->trans_begin();
 		$event = $this->db->query('SELECT * FROM `events` WHERE `id` = ? FOR UPDATE', array((int) $event_id))->row_array();
 		if ( ! $event || $event['deleted_at'] !== NULL || ! $event['is_active'] || ! $event['is_open']) {
@@ -38,20 +48,21 @@ class Attendance_model extends CI_Model
 			return array('status' => 'event_closed', 'message' => 'Kegiatan ini sedang ditutup.');
 		}
 
-		$credential = $this->credential($code);
-		if ( ! $credential) {
+		$manual = $manual_participant_id !== NULL;
+		$credential = $manual ? NULL : $this->credential($code);
+		if ( ! $manual && ! $credential) {
 			$this->db->trans_rollback();
 			return array('status' => 'unknown', 'message' => strpos($code, 'NFC:') === 0
 				? 'Serial NFC HP belum terdaftar atau kartunya sudah dicabut. Daftarkan serialnya dari menu Partisipan.'
 				: 'Kartu atau QR tidak dikenal, sudah dicabut, atau tidak valid.');
 		}
 		$participant = $this->db->query('SELECT * FROM participants WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE',
-			array($credential['participant_id']))->row_array();
+			array($manual ? $manual_participant_id : $credential['participant_id']))->row_array();
 		if ( ! $participant) {
 			$this->db->trans_rollback();
 			return array('status' => 'inactive', 'message' => 'Partisipan ini tidak aktif.');
 		}
-		if ($credential['method'] !== ($participant['kind'] === 'participant' ? 'nfc' : 'qr')) {
+		if ( ! $manual && $credential['method'] !== ($participant['kind'] === 'participant' ? 'nfc' : 'qr')) {
 			$this->db->trans_rollback();
 			return array('status' => 'unknown', 'message' => 'Gunakan kode QR untuk panitia dan undangan, atau kartu NFC untuk peserta.');
 		}
@@ -76,7 +87,8 @@ class Attendance_model extends CI_Model
 			$this->db->trans_rollback();
 			return array(
 				'status' => 'mandate_required',
-				'message' => 'Kartu ini terdaftar dengan surat mandat untuk kegiatan ini.',
+				'message' => 'Partisipan ini terdaftar dengan surat mandat untuk kegiatan ini.',
+				'participant_id' => (int) $participant['id'],
 				'participant_name' => $participant['name'],
 				'representative_name' => $mandate['representative_name'],
 				'representative_title' => $mandate['representative_title'],
@@ -94,8 +106,8 @@ class Attendance_model extends CI_Model
 		$this->db->query('INSERT INTO `attendance` (`event_id`, `participant_id`, `credential_id`, `method`, `attendance_type`, `mandate_id`, `representative_name`, `verified_sk_id`, `station_id`, `operator_id`, `attended_at`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())', array(
 			$event_id,
 			$participant['id'],
-			$credential['id'],
-			$credential['method'],
+			$credential['id'] ?? NULL,
+			$manual ? 'manual' : $credential['method'],
 			$attendance_type,
 			$attendance_type === 'mandate' ? $mandate['id'] : NULL,
 			$attendance_type === 'mandate' ? $mandate['representative_name'] : NULL,

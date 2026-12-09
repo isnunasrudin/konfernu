@@ -33,14 +33,19 @@ class Operator extends MY_Controller
 		if ($this->input->method() !== 'post') show_404();
 		$code = trim((string) $this->input->post('code', TRUE));
 		$event_id = (int) $this->input->post('event_id');
+		$manual_id = $this->input->post('participant_id');
+		$confirm = $this->input->post('confirm_mandate') === '1';
 		$station = $this->Attendance_model->station();
-		$result = $this->Attendance_model->scan(
-			$code,
-			$event_id,
-			(int) $station['id'],
-			(int) $this->current_user['id'],
-			$this->input->post('confirm_mandate') === '1'
-		);
+		$station_id = (int) $station['id'];
+		$operator_id = (int) $this->current_user['id'];
+		if ($manual_id === NULL) {
+			$result = $this->Attendance_model->scan($code, $event_id, $station_id, $operator_id, $confirm);
+		} elseif ($code === '' && is_string($manual_id) && ctype_digit($manual_id) && (int) $manual_id > 0) {
+			$result = $this->Attendance_model->record_manual((int) $manual_id, $event_id, $station_id, $operator_id, $confirm);
+		} else {
+			$this->output->set_status_header(422);
+			$result = array('status' => 'inactive', 'message' => 'Pilihan partisipan tidak valid.');
+		}
 		$this->output->set_content_type('application/json')->set_output(json_encode($result));
 	}
 

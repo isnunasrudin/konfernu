@@ -131,6 +131,7 @@ class Activity_audit
 
 	private function action_label($route, $method, $action)
 	{
+		if ($route === 'operator/scan' && $this->ci->input->post('participant_id') !== NULL) return 'Catat presensi manual';
 		$common = self::READ_ACTIONS + array(
 			'operator/scan' => 'Pindai presensi',
 			'partisipan/import_preview' => 'Pratinjau impor partisipan',
