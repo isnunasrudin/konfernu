@@ -15,6 +15,17 @@
 				<?php $this->load->view('credentials/web_nfc', array(
 					'unavailable_reason' => $event['is_open'] ? '' : 'Buka presensi kegiatan ini untuk menggunakan NFC HP.'
 				)); ?>
+				<?php if ($event['is_open']): ?>
+					<div class="mt-4" id="camera-qr-scanner">
+						<button class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-4 text-sm font-bold text-[var(--brand)] hover:bg-[var(--page)] disabled:opacity-60" type="button" id="camera-qr-toggle" aria-controls="camera-qr-preview" aria-expanded="false" disabled>
+							<i class="fa-solid fa-camera" aria-hidden="true"></i> <span>Pindai QR dengan kamera</span>
+						</button>
+						<p class="mt-2 text-xs text-[var(--muted)]" id="camera-qr-status" role="status"></p>
+						<div class="mt-3 max-w-md" id="camera-qr-preview" hidden>
+							<video class="aspect-video w-full rounded-xl bg-black object-contain" muted playsinline aria-label="Pratinjau kamera QR"></video>
+						</div>
+					</div>
+				<?php endif; ?>
 				<div id="scan-result" class="mt-6 hidden rounded-2xl p-5" role="status" aria-live="polite"></div>
 				<div id="mandate-confirm" class="mt-4 hidden rounded-2xl border border-[#e6ddbf] bg-[#fffaf0] p-5" role="group" aria-labelledby="mandate-title"></div>
 			</div>
@@ -168,6 +179,13 @@
 	document.addEventListener('web-nfc-read', function (event) {
 		processScan('NFC:' + event.detail.uid, true);
 	});
+	document.addEventListener('camera-qr-read', function (event) {
+		if (pendingMandate || form.querySelector('button[type="submit"]').disabled) {
+			event.preventDefault();
+			return;
+		}
+		processScan(event.detail.code, true);
+	});
 	eventSelect.addEventListener('change', function () {
 		const url = new URL(window.location.href);
 		url.searchParams.set('event_id', this.value);
@@ -178,4 +196,8 @@
 }());
 </script>
 <script src="<?= base_url('assets/js/web-nfc.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/web-nfc.js') ?>" defer></script>
+<?php if ($event['is_open']): ?>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous" defer></script>
+<script src="<?= base_url('assets/js/camera-qr.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/camera-qr.js') ?>" defer></script>
+<?php endif; ?>
 <?php endif; ?>
