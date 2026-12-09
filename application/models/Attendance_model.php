@@ -14,6 +14,21 @@ class Attendance_model extends CI_Model
 		return $station ?: array('id' => 0, 'name' => 'Monitor 1');
 	}
 
+	public function search_participants($event_id, $query)
+	{
+		$event_id = (int) $event_id;
+		return $this->db->select('participants.name, participants.title, groups.name AS group_name, delegations.name AS delegation_name')
+			->select('enrollment.participant_id IS NOT NULL AS enrolled, presence.id IS NOT NULL AS attended', FALSE)
+			->from('participants')
+			->join('groups', 'groups.id = participants.group_id')
+			->join('delegations', 'delegations.id = participants.delegation_id', 'left')
+			->join('event_participants AS enrollment', 'enrollment.participant_id = participants.id AND enrollment.event_id = ' . $event_id, 'left')
+			->join('attendance AS presence', 'presence.participant_id = participants.id AND presence.event_id = ' . $event_id, 'left')
+			->where('participants.is_active', 1)->where('participants.deleted_at', NULL)
+			->group_start()->like('participants.name', $query)->or_like('delegations.name', $query)->group_end()
+			->order_by('participants.name')->order_by('participants.id')->limit(26)->get()->result_array();
+	}
+
 	public function scan($code, $event_id, $station_id, $operator_id, $confirm_mandate = FALSE)
 	{
 		$this->db->trans_begin();

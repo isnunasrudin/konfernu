@@ -30,6 +30,17 @@
 				<div id="mandate-confirm" class="mt-4 hidden rounded-2xl border border-[#e6ddbf] bg-[#fffaf0] p-5" role="group" aria-labelledby="mandate-title"></div>
 			</div>
 		</div>
+		<section class="mt-5 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-6" aria-labelledby="operator-search-title">
+			<h2 class="font-semibold" id="operator-search-title">Cari partisipan</h2>
+			<form class="mt-3 flex flex-col gap-2 sm:flex-row" id="operator-participant-search" action="<?= site_url('operator/search_participants') ?>">
+				<input type="hidden" name="event_id" value="<?= (int) $event['id'] ?>">
+				<label class="sr-only" for="operator-search-query">Nama atau delegasi</label>
+				<input class="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--line)] px-3 text-sm" id="operator-search-query" name="q" type="search" placeholder="Cari nama atau delegasi" minlength="2" maxlength="100" required>
+				<button class="min-h-11 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white disabled:opacity-60" type="submit"><i class="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Cari</button>
+			</form>
+			<p class="mt-3 text-sm text-[var(--muted)]" id="operator-search-status" role="status"></p>
+			<ul class="divide-y divide-[var(--line)]" id="operator-search-results" aria-label="Hasil pencarian"></ul>
+		</section>
 	<?php else: ?>
 		<div class="rounded-2xl border border-[var(--line)] bg-white p-10 text-center"><span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[var(--brand-soft)] text-xl text-[var(--brand)]"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i></span><h2 class="font-semibold">Belum ada kegiatan</h2><p class="mx-auto mt-2 max-w-sm text-sm text-[var(--muted)]">Admin perlu membuat kegiatan sebelum presensi bisa dicatat.</p></div>
 	<?php endif; ?>
@@ -196,6 +207,7 @@
 }());
 </script>
 <script src="<?= base_url('assets/js/web-nfc.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/web-nfc.js') ?>" defer></script>
+<script src="<?= base_url('assets/js/operator-search.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/operator-search.js') ?>" defer></script>
 <?php if ($event['is_open']): ?>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous" defer></script>
 <script src="<?= base_url('assets/js/camera-qr.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/camera-qr.js') ?>" defer></script>

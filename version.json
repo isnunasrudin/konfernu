@@ -1,7 +1,7 @@
 {
-  "version": "1.35.0",
+  "version": "1.36.0",
   "min_php": "7.4",
   "notes": [
-    "Sirkulasi dapat memindai QR presensi melalui kamera perangkat."
+    "Sirkulasi dapat mencari partisipan berdasarkan nama atau delegasi dan melihat status presensi pada kegiatan terpilih."
   ]
 }
